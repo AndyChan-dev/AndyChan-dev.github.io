@@ -1,990 +1,1323 @@
 <!DOCTYPE html>
-<html lang="zh-HK" class="dark">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>即時股市及匯率監控 | Monochrome Financial Dashboard</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        mono: {
-                            50: '#f9f9f9',
-                            100: '#ececec',
-                            200: '#e0e0e0',
-                            300: '#cdcdcd',
-                            400: '#b4b4b4',
-                            500: '#9b9b9b',
-                            600: '#676767',
-                            700: '#424242',
-                            800: '#212121',
-                            900: '#121212',
-                            950: '#080808'
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'Noto Sans TC', 'sans-serif']
-                    }
-                }
-            }
-        }
-    </script>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        body {
-            font-family: 'Inter', 'Noto Sans TC', sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-        
-        /* Custom scrollbar for minimalist monochrome aesthetic */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #424242;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #676767;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>香港巴士路線實時路面及隧道交通儀表板</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* 針對 Android 手機閱讀優化：高對比類 E-ink 現代卡片質感 */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --border-strong: #0f172a;
+      --border-subtle: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+    }
 
-        .chart-canvas {
-            touch-action: none;
-        }
-    </style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* 高對比卡片外框 */
+    .eink-card {
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.08);
+    }
+
+    .eink-subcard {
+      background-color: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+    }
+
+    /* 觸控按鈕回饋 */
+    .tap-btn {
+      min-height: 48px;
+      transition: transform 0.08s ease, background-color 0.15s ease, color 0.15s ease;
+      user-select: none;
+    }
+    .tap-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* 狀態呼吸燈 */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    .pulse-dot {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+
+    /* 隱藏捲軸但保留滾動 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
 </head>
-<body class="bg-black text-white min-h-screen antialiased selection:bg-mono-200 selection:text-black transition-colors duration-200">
+<body class="pb-10">
 
-    <!-- Navigation Bar -->
-    <header class="border-b border-mono-800 bg-black/90 backdrop-blur sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="w-8 h-8 rounded-lg bg-white text-black flex items-center justify-center font-bold text-lg tracking-tighter">
-                    M
-                </div>
-                <h1 class="font-bold text-lg tracking-tight hidden sm:block">即時市場數據監控</h1>
-                <span class="px-2 py-0.5 text-xs font-mono border border-mono-700 text-mono-400 rounded">1 Min Sync</span>
+  <!-- 頂部固定控制列（Sticky Header） -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
+    <div class="max-w-xl mx-auto px-3 pt-2.5 pb-3">
+      <!-- 標題與即時更新狀態列 -->
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white text-slate-900 font-black text-sm shrink-0">
+            🚌
+          </span>
+          <div class="truncate">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">
+              天水圍巴士實時路況及隧道監察
+            </h1>
+            <div class="flex items-center gap-1.5 text-[11px] text-slate-300">
+              <span id="statusIndicatorDot" class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot inline-block"></span>
+              <span id="dataSourceText" class="truncate">正在連接運輸署數據...</span>
             </div>
-
-            <!-- Auto-Refresh Bar & Controls -->
-            <div class="flex items-center space-x-4">
-                <div class="flex items-center space-x-2 text-xs font-mono text-mono-400 bg-mono-900 border border-mono-800 px-3 py-1.5 rounded-full">
-                    <i data-lucide="clock" class="w-3.5 h-3.5 animate-spin text-mono-300" id="timerIcon"></i>
-                    <span>下次更新: <strong id="timerCountdown" class="text-white">01:00</strong></span>
-                </div>
-                
-                <button id="btnManualRefresh" title="權即更新數據" class="p-2 border border-mono-700 hover:bg-mono-800 rounded-full transition flex items-center justify-center">
-                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                </button>
-
-                <button id="btnThemeToggle" title="切換純黑白主題" class="p-2 border border-mono-700 hover:bg-mono-800 rounded-full transition flex items-center justify-center">
-                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
-                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
-                </button>
-            </div>
+          </div>
         </div>
-    </header>
 
-    <!-- Main Container -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+        <!-- 手動刷新與倒數計時按鈕 -->
+        <button id="refreshBtn" type="button"
+          class="tap-btn !min-h-[38px] px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold flex items-center gap-1.5 shrink-0">
+          <span id="refreshIcon">🔄</span>
+          <span id="countdownText">60s</span>
+        </button>
+      </div>
 
-        <!-- Quick Stats Overview Cards -->
-        <section class="space-y-3">
-            <div class="flex items-center justify-between">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-mono-400">市場速覽 (Market Overview)</h2>
-                <span id="lastUpdatedTime" class="text-xs font-mono text-mono-500">更新時間: --:--:--</span>
-            </div>
+      <!-- 第一組控制掣：路線選擇掣 (269C vs 969) -->
+      <div class="grid grid-cols-2 gap-2 mb-2" role="group" aria-label="巴士路線選擇">
+        <button id="btnRoute269C" type="button"
+          class="tap-btn px-3 py-2 rounded-xl font-bold text-left flex flex-col justify-center border-2 transition-all">
+          <div class="flex items-center justify-between w-full">
+            <span class="text-base font-black tracking-wide">九巴 269C</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-red-600 text-white font-bold">KMB</span>
+          </div>
+          <span class="text-xs opacity-90 truncate mt-0.5">天水圍 ↔ 觀塘碼頭</span>
+        </button>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-                <!-- Stock 1: 0005.HK -->
-                <div onclick="selectAsset('0005.HK')" id="card-0005.HK" class="asset-card cursor-pointer p-3 border border-white ring-1 ring-white rounded-xl bg-mono-950 transition active:scale-95">
-                    <div class="flex justify-between items-start mb-1">
-                        <span class="text-xs font-bold tracking-tight">0005.HK</span>
-                        <span class="text-[10px] text-mono-400">滙豐</span>
-                    </div>
-                    <div class="font-mono text-base font-bold" id="cardPrice-0005.HK">163.20</div>
-                    <div class="text-[11px] font-mono mt-1 flex items-center justify-between" id="cardChange-0005.HK">
-                        <span class="text-white">+1.70</span>
-                        <span class="text-white">+1.05%</span>
-                    </div>
-                </div>
+        <button id="btnRoute969" type="button"
+          class="tap-btn px-3 py-2 rounded-xl font-bold text-left flex flex-col justify-center border-2 transition-all">
+          <div class="flex items-center justify-between w-full">
+            <span class="text-base font-black tracking-wide">城巴 969</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-bold">CTB</span>
+          </div>
+          <span class="text-xs opacity-90 truncate mt-0.5">天水圍 ↔ 銅鑼灣</span>
+        </button>
+      </div>
 
-                <!-- Stock 2: 1288.HK -->
-                <div onclick="selectAsset('1288.HK')" id="card-1288.HK" class="asset-card cursor-pointer p-3 border border-mono-800 hover:border-mono-500 rounded-xl bg-mono-950 transition active:scale-95">
-                    <div class="flex justify-between items-start mb-1">
-                        <span class="text-xs font-bold tracking-tight">1288.HK</span>
-                        <span class="text-[10px] text-mono-400">農行</span>
-                    </div>
-                    <div class="font-mono text-base font-bold" id="cardPrice-1288.HK">6.250</div>
-                    <div class="text-[11px] font-mono mt-1 flex items-center justify-between" id="cardChange-1288.HK">
-                        <span class="text-white">+0.015</span>
-                        <span class="text-white">+0.24%</span>
-                    </div>
-                </div>
+      <!-- 第二組控制掣：行車方向切換掣 (去程 / 回程) -->
+      <div class="grid grid-cols-2 gap-2" role="group" aria-label="行車方向切換">
+        <button id="btnDirOutbound" type="button"
+          class="tap-btn !min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-2 transition-all">
+          <span>➡️</span>
+          <span id="labelOutbound" class="truncate">天水圍 → 觀塘碼頭</span>
+        </button>
 
-                <!-- Stock 3: 3416.HK -->
-                <div onclick="selectAsset('3416.HK')" id="card-3416.HK" class="asset-card cursor-pointer p-3 border border-mono-800 hover:border-mono-500 rounded-xl bg-mono-950 transition active:scale-95">
-                    <div class="flex justify-between items-start mb-1">
-                        <span class="text-xs font-bold tracking-tight">3416.HK</span>
-                        <span class="text-[10px] text-mono-400">AGX國指兌</span>
-                    </div>
-                    <div class="font-mono text-base font-bold" id="cardPrice-3416.HK">8.475</div>
-                    <div class="text-[11px] font-mono mt-1 flex items-center justify-between" id="cardChange-3416.HK">
-                        <span>0.000</span>
-                        <span>0.00%</span>
-                    </div>
-                </div>
+        <button id="btnDirInbound" type="button"
+          class="tap-btn !min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-2 transition-all">
+          <span>⬅️</span>
+          <span id="labelInbound" class="truncate">觀塘碼頭 → 天水圍</span>
+        </button>
+      </div>
+    </div>
+  </header>
 
-                <!-- Forex 1: NZD/HKD -->
-                <div onclick="selectAsset('NZDHKD=X')" id="card-NZDHKD=X" class="asset-card cursor-pointer p-3 border border-mono-800 hover:border-mono-500 rounded-xl bg-mono-950 transition active:scale-95">
-                    <div class="flex justify-between items-start mb-1">
-                        <span class="text-xs font-bold tracking-tight">NZD/HKD</span>
-                        <span class="text-[10px] text-mono-400">紐元</span>
-                    </div>
-                    <div class="font-mono text-base font-bold" id="cardPrice-NZDHKD=X">4.6800</div>
-                    <div class="text-[11px] font-mono mt-1 flex items-center justify-between" id="cardChange-NZDHKD=X">
-                        <span>--.--</span>
-                        <span>--%</span>
-                    </div>
-                </div>
+  <!-- 主內容區 -->
+  <main class="max-w-xl mx-auto px-3 pt-3.5 space-y-4">
 
-                <!-- Forex 2: CNY/HKD -->
-                <div onclick="selectAsset('CNYHKD=X')" id="card-CNYHKD=X" class="asset-card cursor-pointer p-3 border border-mono-800 hover:border-mono-500 rounded-xl bg-mono-950 transition active:scale-95">
-                    <div class="flex justify-between items-start mb-1">
-                        <span class="text-xs font-bold tracking-tight">CNY/HKD</span>
-                        <span class="text-[10px] text-mono-400">人民幣</span>
-                    </div>
-                    <div class="font-mono text-base font-bold" id="cardPrice-CNYHKD=X">1.1661</div>
-                    <div class="text-[11px] font-mono mt-1 flex items-center justify-between" id="cardChange-CNYHKD=X">
-                        <span>--.--</span>
-                        <span>--%</span>
-                    </div>
-                </div>
+    <!-- 當前檢視路線與方向總覽橫幅 -->
+    <section class="eink-card p-3.5 bg-white">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="badgeRouteNumber" class="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-sm font-black">
+              269C
+            </span>
+            <span id="badgeDirectionTag" class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-900 text-xs font-bold">
+              去程方向
+            </span>
+            <span id="overallStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-400">
+              沿線大致暢順
+            </span>
+          </div>
+          <h2 id="activeRouteHeadline" class="text-lg sm:text-xl font-black text-slate-900 mt-1.5 leading-snug">
+            天水圍市中心 → 觀塘碼頭
+          </h2>
+          <p id="activeRouteSubnote" class="text-xs text-slate-600 mt-0.5">
+            途經：元朗公路、大欖隧道、呈祥道、龍翔道、觀塘道
+          </p>
+        </div>
 
-                <!-- Forex 3: JPY/HKD -->
-                <div onclick="selectAsset('JPYHKD=X')" id="card-JPYHKD=X" class="asset-card cursor-pointer p-3 border border-mono-800 hover:border-mono-500 rounded-xl bg-mono-950 transition active:scale-95">
-                    <div class="flex justify-between items-start mb-1">
-                        <span class="text-xs font-bold tracking-tight">JPY/HKD</span>
-                        <span class="text-[10px] text-mono-400">日圓</span>
-                    </div>
-                    <div class="font-mono text-base font-bold" id="cardPrice-JPYHKD=X">0.0492</div>
-                    <div class="text-[11px] font-mono mt-1 flex items-center justify-between" id="cardChange-JPYHKD=X">
-                        <span>--.--</span>
-                        <span>--%</span>
-                    </div>
-                </div>
+        <!-- 一鍵對調方向快捷圓掣 -->
+        <button id="quickSwapDirBtn" type="button" title="一鍵對調去程/回程"
+          class="tap-btn !min-h-[46px] !w-[46px] rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-900 flex flex-col items-center justify-center shrink-0 text-slate-900">
+          <span class="text-base leading-none font-black">⇅</span>
+          <span class="text-[10px] font-bold mt-0.5">對調</span>
+        </button>
+      </div>
 
-                <!-- Forex 4: AUD/HKD -->
-                <div onclick="selectAsset('AUDHKD=X')" id="card-AUDHKD=X" class="asset-card cursor-pointer p-3 border border-mono-800 hover:border-mono-500 rounded-xl bg-mono-950 transition active:scale-95">
-                    <div class="flex justify-between items-start mb-1">
-                        <span class="text-xs font-bold tracking-tight">AUD/HKD</span>
-                        <span class="text-[10px] text-mono-400">澳元</span>
-                    </div>
-                    <div class="font-mono text-base font-bold" id="cardPrice-AUDHKD=X">5.2200</div>
-                    <div class="text-[11px] font-mono mt-1 flex items-center justify-between" id="cardChange-AUDHKD=X">
-                        <span>--.--</span>
-                        <span>--%</span>
-                    </div>
-                </div>
-            </div>
-        </section>
+      <div class="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+        <span>最後更新：<strong id="lastUpdatedTime" class="text-slate-800">--:--:--</strong></span>
+        <span id="fetchTierBadge" class="font-medium text-slate-600">來源：運輸署開放數據</span>
+      </div>
+    </section>
 
-        <!-- Main Detail View (Google Finance Style Layout) -->
-        <section class="border border-mono-800 rounded-2xl bg-black p-6 space-y-6 shadow-2xl">
-            
-            <!-- Asset Title Header & Follow Button -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-mono-800 pb-5">
-                <div class="space-y-1">
-                    <div class="flex items-center space-x-3">
-                        <div id="assetLogo" class="w-7 h-7 rounded-full bg-white text-black font-bold flex items-center justify-center text-xs">
-                            HSBC
-                        </div>
-                        <h2 id="assetTitle" class="text-2xl font-bold tracking-tight">滙豐控股</h2>
-                        <span id="assetTicker" class="text-sm font-mono text-mono-400">HKG: 0005</span>
-                    </div>
-                    <p id="assetExchangeNote" class="text-xs text-mono-500 font-mono">即時市場數據 • 免責聲明</p>
-                </div>
+    <!-- 模組一：特別交通消息（交通意外 / 壞車 / 嚴重擠塞置頂警示） -->
+    <section class="eink-card overflow-hidden">
+      <div class="px-3.5 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🚨</span>
+          <h3 class="font-bold text-sm sm:text-base">特別交通消息及意外報告</h3>
+        </div>
+        <!-- 篩選切換：沿線相關 vs 全港消息 -->
+        <div class="flex rounded-lg bg-slate-800 p-0.5 border border-slate-700 text-xs">
+          <button id="tabRelevantNews" type="button"
+            class="px-2.5 py-1 rounded-md font-bold bg-white text-slate-900 transition-colors">
+            沿線相關 (<span id="relevantNewsCount">0</span>)
+          </button>
+          <button id="tabAllNews" type="button"
+            class="px-2.5 py-1 rounded-md font-bold text-slate-300 hover:text-white transition-colors">
+            全港 (<span id="allNewsCount">0</span>)
+          </button>
+        </div>
+      </div>
 
-                <div class="flex items-center space-x-3">
-                    <button class="px-4 py-1.5 rounded-full border border-mono-600 hover:bg-white hover:text-black font-medium text-xs transition flex items-center space-x-1.5">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                        <span>追蹤</span>
-                    </button>
-                    <button class="p-2 border border-mono-700 hover:bg-mono-800 rounded-full transition text-mono-400 hover:text-white">
-                        <i data-lucide="share-2" class="w-4 h-4"></i>
-                    </button>
-                </div>
-            </div>
+      <div id="specialNewsContainer" class="p-3 space-y-2.5">
+        <!-- 由 JS 動態填入消息卡片 -->
+        <div class="p-3 rounded-xl bg-slate-100 text-slate-600 text-sm text-center">
+          正在掃描運輸署特別交通消息...
+        </div>
+      </div>
+    </section>
 
-            <!-- Price Display Row -->
-            <div class="flex flex-col md:flex-row md:items-baseline justify-between gap-4">
-                <div class="space-y-1">
-                    <div class="flex items-baseline space-x-3">
-                        <span id="mainPrice" class="text-5xl font-extrabold tracking-tight font-mono">163.20</span>
-                        <span id="mainCurrency" class="text-lg font-mono text-mono-400">HKD</span>
-                        <div id="mainChangeBadge" class="inline-flex items-center space-x-1 px-2.5 py-1 rounded text-xs font-mono border border-white bg-white text-black font-bold">
-                            <span id="mainChangeIconContainer"><i data-lucide="arrow-up-right" class="w-3.5 h-3.5 inline"></i></span>
-                            <span id="mainChangePercent">+1.05%</span>
-                            <span id="mainChangeAmount">+1.70 今天</span>
-                        </div>
-                    </div>
-                    <div id="mainTimestamp" class="text-xs font-mono text-mono-500">
-                        8月25日 下午4:08:12 [GMT+8] • 免責聲明
-                    </div>
-                </div>
+    <!-- 模組二：途經隧道實時狀況 -->
+    <section class="eink-card overflow-hidden">
+      <div class="px-3.5 py-2.5 bg-slate-100 border-b border-slate-300 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🚇</span>
+          <h3 class="font-black text-sm sm:text-base text-slate-900">途經隧道及關鍵瓶頸狀況</h3>
+        </div>
+        <span class="text-[11px] font-semibold text-slate-600">按行車方向排序</span>
+      </div>
 
-                <!-- Currency Converter Widget (Visible only for Forex items) -->
-                <div id="forexConverterWidget" class="hidden bg-mono-950 border border-mono-800 p-3 rounded-xl max-w-sm w-full space-y-2">
-                    <div class="text-xs text-mono-400 font-bold uppercase tracking-wider">即時匯率計算器</div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div class="border border-mono-700 rounded-lg p-2 bg-black">
-                            <span id="convBaseLabel" class="text-[10px] text-mono-400 block font-bold">1 人民幣 (CNY)</span>
-                            <input type="number" id="convBaseInput" value="1" class="w-full bg-transparent font-mono text-lg font-bold outline-none border-b border-mono-800 focus:border-white text-white">
-                        </div>
-                        <div class="border border-mono-700 rounded-lg p-2 bg-black">
-                            <span id="convTargetLabel" class="text-[10px] text-mono-400 block font-bold">等於 港幣 (HKD)</span>
-                            <input type="number" id="convTargetInput" value="1.1661" class="w-full bg-transparent font-mono text-lg font-bold outline-none border-b border-mono-800 focus:border-white text-white">
-                        </div>
-                    </div>
-                </div>
-            </div>
+      <div id="tunnelsContainer" class="p-3 space-y-2.5">
+        <!-- 由 JS 動態填入隧道卡片 -->
+      </div>
+    </section>
 
-            <!-- Timeframe Selector Tabs -->
-            <div class="flex items-center space-x-1 border-b border-mono-800 pb-2 overflow-x-auto text-xs font-mono">
-                <button onclick="setTimeframe('1D')" class="tf-btn px-3 py-1.5 rounded-md transition hover:bg-mono-800 text-mono-400 font-medium" data-tf="1D">1D</button>
-                <button onclick="setTimeframe('5D')" class="tf-btn px-3 py-1.5 rounded-md transition hover:bg-mono-800 text-mono-400 font-medium" data-tf="5D">5天</button>
-                <button onclick="setTimeframe('1M')" class="tf-btn px-3 py-1.5 rounded-md transition hover:bg-mono-800 text-white bg-mono-800 font-bold" data-tf="1M">1個月</button>
-                <button onclick="setTimeframe('6M')" class="tf-btn px-3 py-1.5 rounded-md transition hover:bg-mono-800 text-mono-400 font-medium" data-tf="6M">6M</button>
-                <button onclick="setTimeframe('YTD')" class="tf-btn px-3 py-1.5 rounded-md transition hover:bg-mono-800 text-mono-400 font-medium" data-tf="YTD">YTD</button>
-                <button onclick="setTimeframe('1Y')" class="tf-btn px-3 py-1.5 rounded-md transition hover:bg-mono-800 text-mono-400 font-medium" data-tf="1Y">1年</button>
-                <button onclick="setTimeframe('5Y')" class="tf-btn px-3 py-1.5 rounded-md transition hover:bg-mono-800 text-mono-400 font-medium" data-tf="5Y">5年</button>
-                <button onclick="setTimeframe('MAX')" class="tf-btn px-3 py-1.5 rounded-md transition hover:bg-mono-800 text-mono-400 font-medium" data-tf="MAX">最長</button>
-            </div>
+    <!-- 模組三：沿途主要幹道路面情況 -->
+    <section class="eink-card overflow-hidden">
+      <div class="px-3.5 py-2.5 bg-slate-100 border-b border-slate-300 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🛣️</span>
+          <h3 class="font-black text-sm sm:text-base text-slate-900">沿線主要幹道路面情況</h3>
+        </div>
+        <span class="text-[11px] font-semibold text-slate-600">點擊可睇實時快拍</span>
+      </div>
 
-            <!-- Canvas Chart Display -->
-            <div class="relative w-full h-[320px] bg-mono-950 rounded-xl border border-mono-900 p-2 overflow-hidden">
-                <canvas id="financeChart" class="w-full h-full chart-canvas cursor-crosshair"></canvas>
-                
-                <!-- Hover Tooltip Overlay -->
-                <div id="chartTooltip" class="absolute hidden pointer-events-none bg-black/90 border border-white text-white text-xs px-2.5 py-1.5 rounded-lg shadow-xl font-mono z-20">
-                    <div id="ttValue" class="font-bold text-sm">--.--</div>
-                    <div id="ttDate" class="text-[10px] text-mono-400">--</div>
-                </div>
-            </div>
+      <div id="roadsContainer" class="p-3 space-y-2">
+        <!-- 由 JS 動態填入幹道狀態列 -->
+      </div>
+    </section>
 
-            <!-- Details Grid -->
-            <div id="stockMetricsGrid" class="grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 text-xs font-mono pt-2 border-t border-mono-800">
-                <div class="flex justify-between border-b border-mono-900 pb-2">
-                    <span class="text-mono-400">開盤</span>
-                    <span id="metricOpen" class="font-bold text-white">71.80</span>
-                </div>
-                <div class="flex justify-between border-b border-mono-900 pb-2">
-                    <span class="text-mono-400">市值</span>
-                    <span id="metricMarketCap" class="font-bold text-white">1.32T</span>
-                </div>
-                <div class="flex justify-between border-b border-mono-900 pb-2">
-                    <span class="text-mono-400">股息率</span>
-                    <span id="metricDivYield" class="font-bold text-white">6.80%</span>
-                </div>
-                <div class="flex justify-between border-b border-mono-900 pb-2">
-                    <span class="text-mono-400">最高</span>
-                    <span id="metricHigh" class="font-bold text-white">72.20</span>
-                </div>
-                <div class="flex justify-between border-b border-mono-900 pb-2">
-                    <span class="text-mono-400">本益比 (P/E)</span>
-                    <span id="metricPE" class="font-bold text-white">7.85</span>
-                </div>
-                <div class="flex justify-between border-b border-mono-900 pb-2">
-                    <span class="text-mono-400">季度股利金額</span>
-                    <span id="metricDivAmt" class="font-bold text-white">4.88</span>
-                </div>
-                <div class="flex justify-between border-b border-mono-900 pb-2">
-                    <span class="text-mono-400">最低</span>
-                    <span id="metricLow" class="font-bold text-white">71.10</span>
-                </div>
-                <div class="flex justify-between border-b border-mono-900 pb-2">
-                    <span class="text-mono-400">52 週高點</span>
-                    <span id="metric52wHigh" class="font-bold text-white">74.50</span>
-                </div>
-                <div class="flex justify-between border-b border-mono-900 pb-2">
-                    <span class="text-mono-400">上次收盤價</span>
-                    <span id="metricPrevClose" class="font-bold text-white">71.80</span>
-                </div>
-                <div class="flex justify-between border-b border-mono-900 pb-2">
-                    <span class="text-mono-400">52 週低點</span>
-                    <span id="metric52wLow" class="font-bold text-white">56.20</span>
-                </div>
-            </div>
+    <!-- 底部圖例與說明 -->
+    <footer class="eink-card p-3 text-xs text-slate-600 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+        <span class="font-bold text-slate-800">路況顏色指標：</span>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white font-bold text-[11px]">暢順</span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-bold text-[11px]">車多／緩慢</span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-600 text-white font-bold text-[11px]">擠塞／意外</span>
+        </div>
+      </div>
+      <p class="leading-relaxed text-[11px] text-slate-500">
+        數據實時擷取自香港特別行政區政府「資料一線通」(data.gov.hk) 運輸署特別交通消息、行車時間顯示器及交通快拍系統。若遇突發交通意外，系統會自動將相關路段標示為紅色警示。
+      </p>
+    </footer>
+  </main>
 
-            <!-- Footer Analysis Link Bar -->
-            <div class="flex justify-end pt-2">
-                <button class="text-xs font-mono font-bold hover:underline flex items-center space-x-1 text-mono-300 hover:text-white">
-                    <span>分析 「<span id="btnAnalysisName">滙豐控股</span>」</span>
-                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                </button>
-            </div>
-        </section>
+  <!-- 交通快拍預覽彈窗 (Modal) -->
+  <div id="cctvModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white border-2 border-slate-900 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h4 id="cctvModalTitle" class="font-bold text-sm sm:text-base">實時交通快拍</h4>
+          <p id="cctvModalSub" class="text-[11px] text-slate-300">運輸署閉路電視圖像（約每 2 分鐘更新）</p>
+        </div>
+        <button id="closeCctvModalBtn" type="button"
+          class="tap-btn !min-h-[36px] !w-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+      <div class="p-3 bg-slate-100">
+        <div class="relative rounded-xl overflow-hidden border border-slate-300 bg-slate-900 aspect-video flex items-center justify-center">
+          <img id="cctvImage" src="" alt="運輸署實時交通快拍" class="w-full h-full object-contain" />
+          <div id="cctvFallbackMsg" class="hidden p-4 text-center text-white text-xs space-y-2">
+            <p class="font-bold text-amber-400">暫時無法直接載入快拍縮圖</p>
+            <p class="text-slate-300">部分流動網絡或本機檔案限制外部圖片載入，請點擊下方按鈕於瀏覽器直接開啟官方快拍。</p>
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <button id="reloadCctvBtn" type="button"
+            class="tap-btn !min-h-[42px] flex-1 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-xs">
+            🔄 重新載入圖片
+          </button>
+          <a id="openCctvExternalLink" href="#" target="_blank" rel="noopener noreferrer"
+            class="tap-btn !min-h-[42px] flex-1 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center">
+            🌐 瀏覽器開啟原圖
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
 
-    </main>
+  <script>
+    /**
+     * ============================================================================
+     * 1. 路線與方向資料庫 (Route & Direction Configuration)
+     * 精準對應：
+     * - 九巴 269C：天水圍 ↔ 觀塘碼頭（大欖隧道、呈祥道、龍翔道、觀塘道）
+     * - 城巴 969：天水圍 ↔ 銅鑼灣（大欖隧道、青葵公路、西九龍公路、西區海底隧道、告士打道）
+     * ============================================================================
+     */
+    const ROUTES_CONFIG = {
+      '269C': {
+        id: '269C',
+        operator: '九巴',
+        shortName: '九巴 269C',
+        pairTitle: '天水圍 ↔ 觀塘碼頭',
+        directions: {
+          outbound: {
+            tag: '去程方向',
+            btnLabel: '天水圍 → 觀塘碼頭',
+            headline: '天水圍市中心 → 觀塘碼頭',
+            subnote: '途經：元朗公路 → 大欖隧道 → 呈祥道 → 龍翔道 → 觀塘道',
+            keywords: [
+              '269C', '天水圍', '元朗公路', '大欖隧道', '大欖', '青朗公路', '汀九',
+              '屯門公路', '呈祥道', '龍翔道', '畢架山', '獅子山隧道', '黃大仙', '鑽石山',
+              '彩虹', '坪石', '觀塘道', '牛頭角', '九龍灣', '觀塘碼頭', '觀塘'
+            ],
+            tunnels: [
+              {
+                id: 'tlt_out',
+                name: '大欖隧道（往九龍方向）',
+                role: '主要收費隧道',
+                jtiKey: 'TLT_KOWLOON',
+                speedKeywords: ['大欖隧道', '青朗公路', '汀九'],
+                defaultMins: 4,
+                cctvCode: 'TL101F',
+                cctvName: '大欖隧道收費廣場（往九龍）',
+                note: '連接元朗公路與汀九橋，留意八鄉出口及汀九橋匯合位車流'
+              },
+              {
+                id: 'lcr_bht_out',
+                name: '龍翔道／獅子山隧道九龍出口路段（往觀塘）',
+                role: '關鍵隧道接駁瓶頸',
+                jtiKey: 'LCR_EAST',
+                speedKeywords: ['龍翔道', '獅子山隧道', '畢架山', '呈祥道'],
+                defaultMins: 9,
+                cctvCode: 'K107F',
+                cctvName: '龍翔道近獅子山隧道入口',
+                note: '269C 經呈祥道轉入龍翔道往觀塘，獅隧出口交匯處最易出現車多擠塞'
+              }
+            ],
+            roads: [
+              {
+                name: '元朗公路（天水圍至博愛交匯處）',
+                directionText: '往大欖隧道方向',
+                keywords: ['元朗公路', '天水圍', '博愛', '錦田'],
+                cctvCode: 'YL102F',
+                cctvName: '元朗公路近博愛交匯處'
+              },
+              {
+                name: '青朗公路及汀九段',
+                directionText: '往荃灣／九龍方向',
+                keywords: ['青朗公路', '汀九', '屯門公路'],
+                cctvCode: 'TW103F',
+                cctvName: '屯門公路近汀九'
+              },
+              {
+                name: '呈祥道（葵涌至畢架山段）',
+                directionText: '往觀塘方向',
+                keywords: ['呈祥道', '蝴蝶谷', '明愛'],
+                cctvCode: 'K102F',
+                cctvName: '呈祥道近明愛醫院'
+              },
+              {
+                name: '龍翔道（黃大仙至彩虹段）',
+                directionText: '往觀塘方向',
+                keywords: ['龍翔道', '黃大仙', '鑽石山', '彩虹', '大老山隧道'],
+                cctvCode: 'K109F',
+                cctvName: '龍翔道近黃大仙中心'
+              },
+              {
+                name: '觀塘道（九龍灣至觀塘碼頭）',
+                directionText: '往觀塘碼頭方向',
+                keywords: ['觀塘道', '九龍灣', '牛頭角', '觀塘', '開源道'],
+                cctvCode: 'K204F',
+                cctvName: '觀塘道近九龍灣站'
+              }
+            ]
+          },
+          inbound: {
+            tag: '回程方向',
+            btnLabel: '觀塘碼頭 → 天水圍',
+            headline: '觀塘碼頭 → 天水圍市中心',
+            subnote: '途經：觀塘道 → 龍翔道 → 呈祥道 → 大欖隧道 → 元朗公路',
+            keywords: [
+              '269C', '觀塘碼頭', '觀塘', '觀塘道', '牛頭角', '九龍灣', '彩虹',
+              '鑽石山', '黃大仙', '龍翔道', '獅子山隧道', '畢架山', '呈祥道',
+              '葵涌', '汀九', '青朗公路', '大欖隧道', '大欖', '元朗公路', '天水圍'
+            ],
+            tunnels: [
+              {
+                id: 'lcr_bht_in',
+                name: '龍翔道／獅子山隧道九龍入口路段（往葵涌）',
+                role: '關鍵隧道接駁瓶頸',
+                jtiKey: 'LCR_WEST',
+                speedKeywords: ['龍翔道', '獅子山隧道', '畢架山', '呈祥道'],
+                defaultMins: 10,
+                cctvCode: 'K107F',
+                cctvName: '龍翔道近獅子山隧道',
+                note: '黃昏繁忙時間龍翔道往獅隧及呈祥道方向車流極為頻密'
+              },
+              {
+                id: 'tlt_in',
+                name: '大欖隧道（往元朗／天水圍方向）',
+                role: '主要收費隧道',
+                jtiKey: 'TLT_YUENLONG',
+                speedKeywords: ['大欖隧道', '青朗公路', '汀九'],
+                defaultMins: 4,
+                cctvCode: 'TL101F',
+                cctvName: '大欖隧道收費廣場',
+                note: '出隧道後接駁元朗公路往天水圍，留意博愛交匯處車龍'
+              }
+            ],
+            roads: [
+              {
+                name: '觀塘道（觀塘至彩虹段）',
+                directionText: '往龍翔道／葵涌方向',
+                keywords: ['觀塘道', '觀塘', '牛頭角', '九龍灣', '坪石'],
+                cctvCode: 'K204F',
+                cctvName: '觀塘道近九龍灣'
+              },
+              {
+                name: '龍翔道（彩虹至畢架山段）',
+                directionText: '往葵涌方向',
+                keywords: ['龍翔道', '彩虹', '鑽石山', '黃大仙', '天馬苑'],
+                cctvCode: 'K109F',
+                cctvName: '龍翔道近黃大仙'
+              },
+              {
+                name: '呈祥道（畢架山至葵涌段）',
+                directionText: '往荃灣／屯門方向',
+                keywords: ['呈祥道', '蝴蝶谷', '葵涌道'],
+                cctvCode: 'K102F',
+                cctvName: '呈祥道近明愛醫院'
+              },
+              {
+                name: '青朗公路（汀九橋至大欖隧道）',
+                directionText: '往元朗方向',
+                keywords: ['青朗公路', '汀九', '大欖'],
+                cctvCode: 'TW103F',
+                cctvName: '汀九橋北行入口'
+              },
+              {
+                name: '元朗公路（博愛至天水圍段）',
+                directionText: '往天水圍方向',
+                keywords: ['元朗公路', '博愛', '凹頭', '天水圍', '朗天路'],
+                cctvCode: 'YL102F',
+                cctvName: '元朗公路近博愛交匯處'
+              }
+            ]
+          }
+        }
+      },
 
-    <script>
-        // Assets Configuration with Accurate Base Prices matching Yahoo Finance
-        const ASSETS = {
-            '0005.HK': {
-                symbol: '0005.HK',
-                name: '滙豐控股',
-                shortName: '滙豐',
-                tickerDisplay: 'HKG: 0005',
-                type: 'stock',
-                logo: 'HSBC',
-                currency: 'HKD',
-                basePrice: 163.20,
-                liveChange: 1.70,
-                liveChangePct: 1.05,
-                metrics: { open: '162.00', high: '164.00', low: '161.80', mcap: '2.85T', pe: '8.50', divYield: '6.50%', divAmt: '8.50', h52: '168.00', l52: '120.00', prevClose: '161.50' }
-            },
-            '1288.HK': {
-                symbol: '1288.HK',
-                name: '農業銀行',
-                shortName: '農行',
-                tickerDisplay: 'HKG: 1288',
-                type: 'stock',
-                logo: 'ABC',
-                currency: 'HKD',
-                basePrice: 6.25,
-                liveChange: 0.015,
-                liveChangePct: 0.24,
-                metrics: { open: '6.240', high: '6.280', low: '6.210', mcap: '1.95T', pe: '5.20', divYield: '6.80%', divAmt: '0.35', h52: '6.50', l52: '4.10', prevClose: '6.235' }
-            },
-            '3416.HK': {
-                symbol: '3416.HK',
-                name: 'AGX國指兌',
-                shortName: 'AGX國指兌',
-                tickerDisplay: 'HKG: 3416',
-                type: 'stock',
-                logo: 'AGX',
-                currency: 'HKD',
-                basePrice: 8.475,
-                liveChange: 0.000,
-                liveChangePct: 0.00,
-                metrics: { open: '8.475', high: '8.500', low: '8.450', mcap: 'ETF', pe: 'N/A', divYield: '8.50%', divAmt: '0.075', h52: '9.100', l52: '7.200', prevClose: '8.475' }
-            },
-            'NZDHKD=X': {
-                symbol: 'NZDHKD=X',
-                name: '紐西蘭元 / 港幣',
-                shortName: '紐元',
-                tickerDisplay: 'NZD / HKD',
-                type: 'forex',
-                logo: 'NZD',
-                currency: 'HKD',
-                baseCurrency: 'NZD',
-                baseName: '紐西蘭元',
-                basePrice: 4.68,
-                liveChange: 0.01,
-                liveChangePct: 0.21,
-                metrics: { open: '4.670', high: '4.700', low: '4.650', mcap: 'FX', pe: 'N/A', divYield: 'N/A', divAmt: 'N/A', h52: '4.920', l52: '4.450', prevClose: '4.670' }
-            },
-            'CNYHKD=X': {
-                symbol: 'CNYHKD=X',
-                name: '人民幣 / 港幣',
-                shortName: '人民幣',
-                tickerDisplay: 'CNY / HKD',
-                type: 'forex',
-                logo: 'CNY',
-                currency: 'HKD',
-                baseCurrency: 'CNY',
-                baseName: '人民幣',
-                basePrice: 1.1661,
-                liveChange: 0.0005,
-                liveChangePct: 0.04,
-                metrics: { open: '1.1655', high: '1.1670', low: '1.1650', mcap: 'FX', pe: 'N/A', divYield: 'N/A', divAmt: 'N/A', h52: '1.1800', l52: '1.0900', prevClose: '1.1656' }
-            },
-            'JPYHKD=X': {
-                symbol: 'JPYHKD=X',
-                name: '日圓 / 港幣',
-                shortName: '日圓',
-                tickerDisplay: 'JPY / HKD',
-                type: 'forex',
-                logo: 'JPY',
-                currency: 'HKD',
-                baseCurrency: 'JPY',
-                baseName: '100日圓',
-                basePrice: 0.0492,
-                liveChange: -0.0001,
-                liveChangePct: -0.20,
-                metrics: { open: '0.0493', high: '0.0495', low: '0.0491', mcap: 'FX', pe: 'N/A', divYield: 'N/A', divAmt: 'N/A', h52: '0.0560', l52: '0.0480', prevClose: '0.0493' }
-            },
-            'AUDHKD=X': {
-                symbol: 'AUDHKD=X',
-                name: '澳元 / 港幣',
-                shortName: '澳元',
-                tickerDisplay: 'AUD / HKD',
-                type: 'forex',
-                logo: 'AUD',
-                currency: 'HKD',
-                baseCurrency: 'AUD',
-                baseName: '澳元',
-                basePrice: 5.22,
-                liveChange: 0.02,
-                liveChangePct: 0.38,
-                metrics: { open: '5.200', high: '5.260', low: '5.180', mcap: 'FX', pe: 'N/A', divYield: 'N/A', divAmt: 'N/A', h52: '5.450', l52: '4.900', prevClose: '5.200' }
-            }
+      '969': {
+        id: '969',
+        operator: '城巴',
+        shortName: '城巴 969',
+        pairTitle: '天水圍 ↔ 銅鑼灣',
+        directions: {
+          outbound: {
+            tag: '去程方向',
+            btnLabel: '天水圍 → 銅鑼灣',
+            headline: '天水圍市中心 → 銅鑼灣（摩頓台）',
+            subnote: '途經：元朗公路 → 大欖隧道 → 青葵公路 → 西區海底隧道 → 告士打道',
+            keywords: [
+              '969', '天水圍', '元朗公路', '大欖隧道', '大欖', '青朗公路', '汀九橋',
+              '長青隧道', '青葵公路', '西九龍公路', '西區海底隧道', '西隧', '干諾道中',
+              '林士街天橋', '夏慤道', '告士打道', '灣仔', '銅鑼灣', '怡和街'
+            ],
+            tunnels: [
+              {
+                id: 'tlt_969_out',
+                name: '大欖隧道（往九龍／港島方向）',
+                role: '新界收費隧道',
+                jtiKey: 'TLT_KOWLOON',
+                speedKeywords: ['大欖隧道', '青朗公路', '汀九橋'],
+                defaultMins: 4,
+                cctvCode: 'TL101F',
+                cctvName: '大欖隧道收費廣場',
+                note: '連接元朗公路與汀九橋，南行往青衣及九龍方向'
+              },
+              {
+                id: 'whc_969_out',
+                name: '西區海底隧道（往香港島方向）',
+                role: '過海收費隧道',
+                jtiKey: 'WHT_HK',
+                speedKeywords: ['西區海底隧道', '西隧', '西九龍公路', '佐敦'],
+                defaultMins: 6,
+                cctvCode: 'K905F',
+                cctvName: '西區海底隧道九龍入口',
+                note: '過海後經林士街天橋、干諾道中及告士打道直達銅鑼灣'
+              }
+            ],
+            roads: [
+              {
+                name: '元朗公路（天水圍至大欖段）',
+                directionText: '往九龍方向',
+                keywords: ['元朗公路', '天水圍', '博愛'],
+                cctvCode: 'YL102F',
+                cctvName: '元朗公路近博愛'
+              },
+              {
+                name: '汀九橋及青葵公路',
+                directionText: '往九龍方向',
+                keywords: ['汀九橋', '長青', '青葵公路', '瑪嘉烈'],
+                cctvCode: 'TW108F',
+                cctvName: '青葵公路近荔景'
+              },
+              {
+                name: '西九龍公路（奧運至西隧收費廣場）',
+                directionText: '往香港島方向',
+                keywords: ['西九龍公路', '南昌', '奧運', '九龍站'],
+                cctvCode: 'K903F',
+                cctvName: '西九龍公路近九龍站'
+              },
+              {
+                name: '干諾道中及夏慤道（中環至金鐘）',
+                directionText: '往銅鑼灣方向',
+                keywords: ['干諾道中', '林士街天橋', '畢打街', '夏慤道', '金鐘'],
+                cctvCode: 'H105F',
+                cctvName: '夏慤道近演藝學院'
+              },
+              {
+                name: '告士打道（灣仔至銅鑼灣）',
+                directionText: '往銅鑼灣方向',
+                keywords: ['告士打道', '灣仔', '紅隧', '銅鑼灣', '維園'],
+                cctvCode: 'H203F',
+                cctvName: '告士打道近波斯富街'
+              }
+            ]
+          },
+          inbound: {
+            tag: '回程方向',
+            btnLabel: '銅鑼灣 → 天水圍',
+            headline: '銅鑼灣（摩頓台）→ 天水圍市中心',
+            subnote: '途經：告士打道／干諾道中 → 西區海底隧道 → 西九龍公路 → 大欖隧道 → 元朗公路',
+            keywords: [
+              '969', '銅鑼灣', '軒尼詩道', '怡和街', '告士打道', '灣仔', '夏慤道',
+              '干諾道中', '上環', '西區海底隧道', '西隧', '西九龍公路', '青葵公路',
+              '汀九橋', '青朗公路', '大欖隧道', '大欖', '元朗公路', '天水圍'
+            ],
+            tunnels: [
+              {
+                id: 'whc_969_in',
+                name: '西區海底隧道（往九龍／新界方向）',
+                role: '過海收費隧道',
+                jtiKey: 'WHT_KLN',
+                speedKeywords: ['西區海底隧道', '西隧', '干諾道西', '上環'],
+                defaultMins: 6,
+                cctvCode: 'H902F',
+                cctvName: '西區海底隧道港島入口',
+                note: '留意中環及上環干諾道中切線入西隧車龍'
+              },
+              {
+                id: 'tlt_969_in',
+                name: '大欖隧道（往元朗／天水圍方向）',
+                role: '新界收費隧道',
+                jtiKey: 'TLT_YUENLONG',
+                speedKeywords: ['大欖隧道', '青朗公路', '汀九橋'],
+                defaultMins: 4,
+                cctvCode: 'TL101F',
+                cctvName: '大欖隧道收費廣場',
+                note: '北行出隧道後經元朗公路直達天水圍'
+              }
+            ],
+            roads: [
+              {
+                name: '銅鑼灣及灣仔（軒尼詩道／告士打道）',
+                directionText: '往中環／西隧方向',
+                keywords: ['銅鑼灣', '軒尼詩道', '告士打道', '灣仔', '分域街'],
+                cctvCode: 'H203F',
+                cctvName: '告士打道灣仔段'
+              },
+              {
+                name: '夏慤道及干諾道中（金鐘至上環）',
+                directionText: '往西區海底隧道方向',
+                keywords: ['夏慤道', '干諾道中', '中環', '上環', '干諾道西'],
+                cctvCode: 'H105F',
+                cctvName: '干諾道中近大會堂'
+              },
+              {
+                name: '西九龍公路及青葵公路',
+                directionText: '往青衣／屯門方向',
+                keywords: ['西九龍公路', '青葵公路', '荔景', '長青'],
+                cctvCode: 'K903F',
+                cctvName: '西九龍公路北行'
+              },
+              {
+                name: '汀九橋及青朗公路',
+                directionText: '往大欖隧道方向',
+                keywords: ['汀九橋', '青朗公路', '大欖'],
+                cctvCode: 'TW103F',
+                cctvName: '汀九橋北行'
+              },
+              {
+                name: '元朗公路（博愛至天水圍段）',
+                directionText: '往天水圍方向',
+                keywords: ['元朗公路', '博愛', '天水圍', '朗天路'],
+                cctvCode: 'YL102F',
+                cctvName: '元朗公路近博愛'
+              }
+            ]
+          }
+        }
+      }
+    };
+
+    /**
+     * ============================================================================
+     * 2. 應用程式狀態 (App State)
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'hk_bus_traffic_pref_v1';
+    const REFRESH_INTERVAL_SEC = 60;
+
+    let state = {
+      routeId: '269C',
+      direction: 'outbound', // 'outbound' | 'inbound'
+      newsFilter: 'relevant', // 'relevant' | 'all'
+      countdown: REFRESH_INTERVAL_SEC,
+      isFetching: false,
+      fetchMethod: '正在連線...',
+      lastUpdated: null,
+      // 儲存從運輸署解析出的實時數據
+      liveData: {
+        specialNews: [],       // 特別交通消息陣列
+        journeyTimes: {},      // 行車時間指標 { WHT_HK: 6, ... }
+        speedSegments: [],     // 行車速度屏數據陣列
+        apiConnected: false
+      }
+    };
+
+    // 載入使用者上次選擇
+    function loadPreferences() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && ROUTES_CONFIG[saved.routeId]) {
+          state.routeId = saved.routeId;
+        }
+        if (saved && (saved.direction === 'outbound' || saved.direction === 'inbound')) {
+          state.direction = saved.direction;
+        }
+      } catch (e) {
+        // 忽略無痕模式或儲存限制
+      }
+    }
+
+    function savePreferences() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          routeId: state.routeId,
+          direction: state.direction
+        }));
+      } catch (e) {}
+    }
+
+    /**
+     * ============================================================================
+     * 3. 運輸署開放數據多層備援擷取器 (Android Local File & Mobile Browser Safe)
+     * ============================================================================
+     */
+    const TD_ENDPOINTS = {
+      specialNewsTC: 'https://resource.data.one.gov.hk/td/tc/specialtrafficnews.xml',
+      specialNewsEN: 'https://resource.data.one.gov.hk/td/en/specialtrafficnews.xml',
+      journeyTime: 'https://resource.data.one.gov.hk/td/jss/Journeytimev2.xml',
+      speedMap: 'https://resource.data.one.gov.hk/td/speedmap.xml'
+    };
+
+    /**
+     * 嘗試直接連線，若因 Android 本機 file:// 或 CORS 阻擋，自動切換至 CORS Proxy
+     */
+    async function fetchTextWithFallback(targetUrl) {
+      const bustUrl = `${targetUrl}${targetUrl.includes('?') ? '&' : '?'}_t=${Date.now()}`;
+      const strategies = [
+        { name: '運輸署直連', url: bustUrl },
+        { name: '備援通道 A', url: `https://api.allorigins.win/raw?url=${encodeURIComponent(bustUrl)}` },
+        { name: '備援通道 B', url: `https://corsproxy.io/?${encodeURIComponent(bustUrl)}` }
+      ];
+
+      for (const strategy of strategies) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 7500);
+          const response = await fetch(strategy.url, {
+            signal: controller.signal,
+            cache: 'no-store'
+          });
+          clearTimeout(timer);
+
+          if (!response.ok) continue;
+          const text = await response.text();
+          if (text && text.trim().startsWith('<')) {
+            return { text, sourceName: strategy.name };
+          }
+        } catch (err) {
+          // 繼續嘗試下一個備援通道
+        }
+      }
+      throw new Error('無法取得運輸署 XML 數據');
+    }
+
+    /**
+     * 解析特別交通消息 XML
+     */
+    function parseSpecialTrafficNewsXML(xmlString) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlString, 'text/xml');
+      const messages = Array.from(doc.querySelectorAll('message'));
+      const parsed = [];
+
+      messages.forEach((msg, idx) => {
+        const getTag = (tag) => {
+          const el = msg.querySelector(tag);
+          return el ? el.textContent.trim() : '';
         };
 
-        /**
-         * Helper function to format prices with accurate decimals
-         */
-        function formatPrice(val, key) {
-            if (typeof val !== 'number' || isNaN(val)) return '--.--';
-            if (key.includes('JPY') || key.includes('CNY')) return val.toFixed(4);
-            if (key === '3416.HK' || key === '1288.HK') return val.toFixed(3);
-            return val.toFixed(2);
+        const incidentId = getTag('INCIDENT_NUMBER') || `news_${idx}`;
+        const heading = getTag('INCIDENT_HEADING_CN') || getTag('INCIDENT_HEADING_EN') || '特別交通消息';
+        const detail = getTag('INCIDENT_DETAIL_CN') || getTag('ChinText') || getTag('INCIDENT_DETAIL_EN') || getTag('EngText') || '';
+        const location = getTag('LOCATION_CN') || getTag('LOCATION_EN') || '';
+        const direction = getTag('DIRECTION_CN') || getTag('DIRECTION_EN') || '';
+        const status = getTag('INCIDENT_STATUS_CN') || getTag('IncidentStatus') || '';
+        const dateStr = getTag('ANNOUNCEMENT_DATE') || getTag('AnnouncementDate') || '';
+
+        const fullText = `${heading} ${location} ${direction} ${detail} ${status}`.trim();
+        if (!fullText) return;
+
+        // 判斷嚴重程度
+        const isSevere = /意外|封閉|全線封閉|嚴重擠塞|壞車|多車相撞|塌樹|水浸|事故/.test(fullText);
+        const isCleared = /解封|重開|回復正常|已經清理|已清理/.test(fullText);
+
+        parsed.push({
+          id: incidentId,
+          heading,
+          location,
+          direction,
+          detail,
+          status,
+          dateStr,
+          fullText,
+          severity: isCleared ? 'cleared' : (isSevere ? 'severe' : 'warning')
+        });
+      });
+
+      return parsed;
+    }
+
+    /**
+     * 解析行車時間顯示器 XML (Journeytimev2.xml)
+     */
+    function parseJourneyTimeXML(xmlString) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlString, 'text/xml');
+      const indicators = Array.from(doc.querySelectorAll('jtis_journey_time'));
+      const jtMap = {};
+
+      indicators.forEach((node) => {
+        const locId = node.querySelector('LOCATION_ID')?.textContent.trim() || '';
+        const destId = node.querySelector('DESTINATION_ID')?.textContent.trim() || '';
+        const mins = parseInt(node.querySelector('JOURNEY_TIME')?.textContent.trim() || '0', 10);
+        const colourId = node.querySelector('COLOUR_ID')?.textContent.trim() || ''; // 1=Red, 2=Amber, 3=Green
+
+        if (locId && destId && !isNaN(mins)) {
+          jtMap[`${locId}_TO_${destId}`] = { mins, colourId };
         }
+      });
 
-        // Application State Store
-        let activeAssetKey = '0005.HK';
-        let activeTimeframe = '1M';
-        let refreshSecondsLeft = 60; // 1 minute countdown
-        let timerInterval = null;
-        let chartDataPoints = [];
+      return jtMap;
+    }
 
-        /**
-         * Fetch individual live quote directly from Yahoo Finance API with CORS proxy fallbacks
-         */
-        async function fetchYahooSingleQuote(symbol) {
-            const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=1m`;
-            const proxies = [
-                `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
-                `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-                `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
-            ];
+    /**
+     * 解析行車速度屏 XML (speedmap.xml)
+     */
+    function parseSpeedMapXML(xmlString) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlString, 'text/xml');
+      const segments = Array.from(doc.querySelectorAll('jtis_speedmap'));
+      return segments.map((seg) => ({
+        linkId: seg.querySelector('LINK_ID')?.textContent.trim() || '',
+        region: seg.querySelector('REGION')?.textContent.trim() || '',
+        roadType: seg.querySelector('ROAD_TYPE')?.textContent.trim() || '',
+        status: seg.querySelector('TRAFFIC_STATUS')?.textContent.trim() || '', // TRAFFIC_GOOD / TRAFFIC_AVERAGE / TRAFFIC_BAD
+        speed: parseFloat(seg.querySelector('AVERAGE_SPEED')?.textContent.trim() || '0')
+      }));
+    }
 
-            for (const proxy of proxies) {
-                try {
-                    const response = await fetch(proxy, { signal: AbortSignal.timeout(3500) });
-                    if (response.ok) {
-                        const json = await response.json();
-                        const meta = json?.chart?.result?.[0]?.meta;
-                        if (meta && meta.regularMarketPrice) {
-                            const price = meta.regularMarketPrice;
-                            const prevClose = meta.chartPreviousClose || meta.previousClose || price;
-                            const change = price - prevClose;
-                            const changePct = prevClose ? (change / prevClose) * 100 : 0;
-                            return {
-                                price,
-                                change,
-                                changePct,
-                                prevClose,
-                                high: meta.regularMarketDayHigh || meta.dayHigh,
-                                low: meta.regularMarketDayLow || meta.dayLow
-                            };
-                        }
-                    }
-                } catch (e) {
-                    // Try next proxy
-                }
-            }
-            return null;
+    /**
+     * 執行所有數據更新
+     */
+    async function refreshTrafficData() {
+      if (state.isFetching) return;
+      state.isFetching = true;
+      updateHeaderStatusUI('fetching');
+
+      let activeSourceName = '';
+      let anySuccess = false;
+
+      // 1. 擷取特別交通消息 (中文優先)
+      try {
+        const res = await fetchTextWithFallback(TD_ENDPOINTS.specialNewsTC);
+        state.liveData.specialNews = parseSpecialTrafficNewsXML(res.text);
+        activeSourceName = res.sourceName;
+        anySuccess = true;
+      } catch (e) {
+        try {
+          const resEn = await fetchTextWithFallback(TD_ENDPOINTS.specialNewsEN);
+          state.liveData.specialNews = parseSpecialTrafficNewsXML(resEn.text);
+          activeSourceName = resEn.sourceName;
+          anySuccess = true;
+        } catch (e2) {
+          console.warn('特別交通消息暫時無法連線:', e2);
         }
+      }
 
-        /**
-         * Fetch market data with automatic micro-fluctuation simulation fallback
-         */
-        async function fetchMarketData() {
-            try {
-                const keys = Object.keys(ASSETS);
-                const fetchPromises = keys.map(async (key) => {
-                    const data = await fetchYahooSingleQuote(key);
-                    if (data) {
-                        ASSETS[key].basePrice = data.price;
-                        ASSETS[key].liveChange = data.change;
-                        ASSETS[key].liveChangePct = data.changePct;
-                        if (data.high) ASSETS[key].metrics.high = formatPrice(data.high, key);
-                        if (data.low) ASSETS[key].metrics.low = formatPrice(data.low, key);
-                        if (data.prevClose) ASSETS[key].metrics.prevClose = formatPrice(data.prevClose, key);
-                    } else {
-                        // Micro fluctuation simulation around official Yahoo Finance base price
-                        const delta = (Math.random() - 0.49) * (ASSETS[key].basePrice * 0.0008);
-                        ASSETS[key].basePrice = Math.max(0.0001, ASSETS[key].basePrice + delta);
-                    }
-                });
+      // 2. 擷取行車時間指標
+      try {
+        const jtRes = await fetchTextWithFallback(TD_ENDPOINTS.journeyTime);
+        state.liveData.journeyTimes = parseJourneyTimeXML(jtRes.text);
+        if (!activeSourceName) activeSourceName = jtRes.sourceName;
+        anySuccess = true;
+      } catch (e) {
+        console.warn('行車時間數據暫時無法連線:', e);
+      }
 
-                await Promise.all(fetchPromises);
-            } catch (err) {
-                console.log('Using simulation fallback:', err);
-            }
+      // 3. 擷取行車速度屏
+      try {
+        const smRes = await fetchTextWithFallback(TD_ENDPOINTS.speedMap);
+        state.liveData.speedSegments = parseSpeedMapXML(smRes.text);
+        if (!activeSourceName) activeSourceName = smRes.sourceName;
+        anySuccess = true;
+      } catch (e) {
+        console.warn('行車速度屏暫時無法連線:', e);
+      }
 
-            updateOverviewCards();
-            updateDetailView();
-            generateMockChartData(activeAssetKey, activeTimeframe);
-            updateLastUpdatedTime();
+      state.isFetching = false;
+      state.countdown = REFRESH_INTERVAL_SEC;
+      state.liveData.apiConnected = anySuccess;
+
+      const now = new Date();
+      state.lastUpdated = now.toTimeString().split(' ')[0];
+
+      if (anySuccess) {
+        state.fetchMethod = activeSourceName;
+        updateHeaderStatusUI('connected');
+      } else {
+        state.fetchMethod = '離線／網絡受限（顯示基準路況）';
+        updateHeaderStatusUI('error');
+      }
+
+      renderDashboard();
+    }
+
+    /**
+     * ============================================================================
+     * 4. 路況推算與事件配對引擎 (Traffic Condition & Incident Matcher)
+     * ============================================================================
+     */
+    function getRelevantIncidents(routeDirConfig) {
+      const keywords = routeDirConfig.keywords;
+      return state.liveData.specialNews.filter((item) => {
+        return keywords.some((kw) => item.fullText.includes(kw));
+      });
+    }
+
+    /**
+     * 結合特別交通消息與行車時間／速度屏，計算單一隧道或路段的實時狀態
+     */
+    function evaluateSegmentStatus(segmentKeywords, defaultMins = null, jtiKey = null) {
+      // 檢查是否有直接命中該路段的交通意外或擠塞消息
+      const matchedIncidents = state.liveData.specialNews.filter((item) => {
+        if (item.severity === 'cleared') return false;
+        return segmentKeywords.some((kw) => item.fullText.includes(kw));
+      });
+
+      const hasSevereIncident = matchedIncidents.some((i) => i.severity === 'severe');
+      const hasWarningIncident = matchedIncidents.length > 0;
+
+      // 檢查行車時間顯示器 (例如西隧 WHT)
+      let estMins = defaultMins;
+      let jtiColour = null;
+      const jt = state.liveData.journeyTimes;
+      if (jtiKey === 'WHT_HK') {
+        const whtNode = jt['K1_TO_H1'] || jt['K2_TO_H1'] || jt['K3_TO_H1'];
+        if (whtNode) {
+          estMins = whtNode.mins;
+          jtiColour = whtNode.colourId;
         }
-
-        /**
-         * Batch update top quick cards
-         */
-        function updateOverviewCards() {
-            Object.keys(ASSETS).forEach(key => {
-                const asset = ASSETS[key];
-                const priceEl = document.getElementById(`cardPrice-${key}`);
-                const changeEl = document.getElementById(`cardChange-${key}`);
-
-                if (priceEl) {
-                    priceEl.textContent = formatPrice(asset.basePrice, key);
-                }
-
-                if (changeEl) {
-                    const chg = asset.liveChange || 0;
-                    const pct = asset.liveChangePct || 0;
-                    const isPos = chg >= 0;
-                    const sign = isPos ? '+' : '';
-                    
-                    changeEl.innerHTML = `
-                        <span class="${isPos ? 'text-white' : 'text-mono-400'}">${sign}${formatPrice(chg, key)}</span>
-                        <span class="${isPos ? 'text-white' : 'text-mono-400'}">${sign}${pct.toFixed(2)}%</span>
-                    `;
-                }
-            });
+      } else if (jtiKey === 'WHT_KLN') {
+        const whtNode = jt['H1_TO_K1'] || jt['H2_TO_K1'];
+        if (whtNode) {
+          estMins = whtNode.mins;
+          jtiColour = whtNode.colourId;
         }
+      }
 
-        /**
-         * Update main detail card UI
-         */
-        function updateDetailView() {
-            const asset = ASSETS[activeAssetKey];
-            if (!asset) return;
+      // 判斷時段繁忙基準（香港平日早晚繁忙時間微調）
+      const hour = new Date().getHours();
+      const isPeakHour = (hour >= 7 && hour <= 9) || (hour >= 17 && hour <= 19);
 
-            document.getElementById('assetLogo').textContent = asset.logo;
-            document.getElementById('assetTitle').textContent = asset.name;
-            document.getElementById('assetTicker').textContent = asset.tickerDisplay;
-            document.getElementById('btnAnalysisName').textContent = asset.shortName;
+      // 決定最終狀態等級: 'congested' (紅) | 'busy' (黃) | 'smooth' (綠)
+      let level = 'smooth';
+      let statusLabel = '暢順';
+      let speedEstimate = '約 65-75 km/h';
 
-            const priceFormatted = formatPrice(asset.basePrice, activeAssetKey);
-            document.getElementById('mainPrice').textContent = priceFormatted;
-            document.getElementById('mainCurrency').textContent = asset.currency;
+      if (hasSevereIncident || jtiColour === '1') {
+        level = 'congested';
+        statusLabel = hasSevereIncident ? '意外／嚴重擠塞' : '擠塞';
+        speedEstimate = '低於 20 km/h';
+        if (estMins) estMins = Math.round(estMins * 1.8);
+      } else if (hasWarningIncident || jtiColour === '2') {
+        level = 'busy';
+        statusLabel = '車多／緩慢';
+        speedEstimate = '約 30-45 km/h';
+        if (estMins) estMins = Math.round(estMins * 1.3);
+      } else if (isPeakHour && (jtiKey === 'LCR_WEST' || jtiKey === 'LCR_EAST' || jtiKey === 'WHT_HK' || jtiKey === 'WHT_KLN')) {
+        level = 'busy';
+        statusLabel = '繁忙時段車多';
+        speedEstimate = '約 35-50 km/h';
+        if (estMins) estMins = estMins + 3;
+      }
 
-            const chg = asset.liveChange || 0;
-            const pct = asset.liveChangePct || 0;
-            const isPos = chg >= 0;
-            const sign = isPos ? '+' : '';
+      return {
+        level,
+        statusLabel,
+        estMins,
+        speedEstimate,
+        matchedIncidents
+      };
+    }
 
-            const mainChangeBadge = document.getElementById('mainChangeBadge');
-            const iconContainer = document.getElementById('mainChangeIconContainer');
-            
-            if (mainChangeBadge) {
-                if (isPos) {
-                    mainChangeBadge.className = 'inline-flex items-center space-x-1 px-2.5 py-1 rounded text-xs font-mono border border-white bg-white text-black font-bold';
-                    if (iconContainer) {
-                        iconContainer.innerHTML = `<i data-lucide="arrow-up-right" class="w-3.5 h-3.5 inline"></i>`;
-                    }
-                } else {
-                    mainChangeBadge.className = 'inline-flex items-center space-x-1 px-2.5 py-1 rounded text-xs font-mono border border-mono-700 bg-mono-900 text-white font-bold';
-                    if (iconContainer) {
-                        iconContainer.innerHTML = `<i data-lucide="arrow-down-right" class="w-3.5 h-3.5 inline"></i>`;
-                    }
-                }
-            }
+    /**
+     * ============================================================================
+     * 5. 介面渲染 (UI Rendering)
+     * ============================================================================
+     */
+    function updateHeaderStatusUI(statusType) {
+      const dot = document.getElementById('statusIndicatorDot');
+      const srcText = document.getElementById('dataSourceText');
+      const refreshIcon = document.getElementById('refreshIcon');
 
-            document.getElementById('mainChangePercent').textContent = `${sign}${pct.toFixed(2)}%`;
-            document.getElementById('mainChangeAmount').textContent = `${sign}${formatPrice(chg, activeAssetKey)} 今天`;
+      if (statusType === 'fetching') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 pulse-dot inline-block';
+        srcText.textContent = '正在同步運輸署實時數據...';
+        refreshIcon.classList.add('animate-spin');
+      } else if (statusType === 'connected') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot inline-block';
+        srcText.textContent = `已連線 (${state.fetchMethod})`;
+        refreshIcon.classList.remove('animate-spin');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-red-400 inline-block';
+        srcText.textContent = state.fetchMethod;
+        refreshIcon.classList.remove('animate-spin');
+      }
+    }
 
-            // Timestamp
-            document.getElementById('mainTimestamp').textContent = `8月25日 下午4:08:12 [GMT+8] • 免責聲明`;
-
-            // Forex converter / Stock metrics visibility
-            const converterWidget = document.getElementById('forexConverterWidget');
-            const metricsGrid = document.getElementById('stockMetricsGrid');
-
-            if (asset.type === 'forex') {
-                if (converterWidget) {
-                    converterWidget.classList.remove('hidden');
-                    document.getElementById('convBaseLabel').textContent = `1 ${asset.baseName} (${asset.baseCurrency})`;
-                    document.getElementById('convTargetLabel').textContent = `等於 港幣 (HKD)`;
-                    
-                    const baseInput = document.getElementById('convBaseInput');
-                    const targetInput = document.getElementById('convTargetInput');
-                    if (baseInput && targetInput) {
-                        baseInput.value = '1';
-                        targetInput.value = formatPrice(asset.basePrice, activeAssetKey);
-                    }
-                }
-            } else {
-                if (converterWidget) converterWidget.classList.add('hidden');
-            }
-
-            if (metricsGrid) {
-                document.getElementById('metricOpen').textContent = asset.metrics.open;
-                document.getElementById('metricHigh').textContent = asset.metrics.high;
-                document.getElementById('metricLow').textContent = asset.metrics.low;
-                document.getElementById('metricMarketCap').textContent = asset.metrics.mcap;
-                document.getElementById('metricPE').textContent = asset.metrics.pe;
-                document.getElementById('metricDivYield').textContent = asset.metrics.divYield;
-                document.getElementById('metricDivAmt').textContent = asset.metrics.divAmt;
-                document.getElementById('metric52wHigh').textContent = asset.metrics.h52;
-                document.getElementById('metric52wLow').textContent = asset.metrics.l52;
-                document.getElementById('metricPrevClose').textContent = asset.metrics.prevClose;
-            }
-
-            if (window.lucide) lucide.createIcons();
-        }
-
-        /**
-         * Switch active asset from overview cards
-         */
-        function selectAsset(key) {
-            if (!ASSETS[key]) return;
-            activeAssetKey = key;
-            
-            document.querySelectorAll('.asset-card').forEach(card => {
-                card.classList.remove('border-white', 'ring-1', 'ring-white');
-                card.classList.add('border-mono-800');
-            });
-            const activeCard = document.getElementById(`card-${key}`);
-            if (activeCard) {
-                activeCard.classList.remove('border-mono-800');
-                activeCard.classList.add('border-white', 'ring-1', 'ring-white');
-            }
-
-            updateDetailView();
-            generateMockChartData(activeAssetKey, activeTimeframe);
-        }
-
-        /**
-         * Switch timeframe tabs (1D, 5D, 1M, 6M, YTD, 1Y, 5Y, Max)
-         */
-        function setTimeframe(tf) {
-            activeTimeframe = tf;
-            document.querySelectorAll('.tf-btn').forEach(btn => {
-                if (btn.getAttribute('data-tf') === tf) {
-                    btn.classList.add('bg-mono-800', 'text-white', 'font-bold');
-                    btn.classList.remove('text-mono-400');
-                } else {
-                    btn.classList.remove('bg-mono-800', 'text-white', 'font-bold');
-                    btn.classList.add('text-mono-400');
-                }
-            });
-            generateMockChartData(activeAssetKey, activeTimeframe);
-        }
-
-        /**
-         * Generate trendline data points according to timeframe
-         */
-        function generateMockChartData(assetKey, timeframe) {
-            const asset = ASSETS[assetKey];
-            if (!asset) return;
-
-            let pointsCount = 30;
-            if (timeframe === '1D') pointsCount = 24;
-            else if (timeframe === '5D') pointsCount = 35;
-            else if (timeframe === '1M') pointsCount = 30;
-            else if (timeframe === '6M') pointsCount = 40;
-            else if (timeframe === 'YTD') pointsCount = 45;
-            else if (timeframe === '1Y') pointsCount = 50;
-            else if (timeframe === '5Y') pointsCount = 60;
-            else if (timeframe === 'MAX') pointsCount = 80;
-
-            const base = asset.basePrice;
-            const volatility = base * 0.012;
-            chartDataPoints = [];
-
-            const now = new Date();
-
-            for (let i = 0; i < pointsCount; i++) {
-                const tOffset = (pointsCount - 1 - i);
-                let dateLabel = '';
-                
-                if (timeframe === '1D') {
-                    const d = new Date(now.getTime() - tOffset * 15 * 60 * 1000);
-                    dateLabel = d.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' });
-                } else {
-                    const d = new Date(now.getTime() - tOffset * 24 * 3600 * 1000);
-                    dateLabel = `${d.getMonth() + 1}月${d.getDate()}日`;
-                }
-
-                const randomFactor = Math.sin(i / 3) * volatility * 0.8 + (Math.random() - 0.48) * volatility;
-                const val = i === pointsCount - 1 ? base : Math.max(0.0001, base - (pointsCount - 1 - i) * (volatility * 0.1) + randomFactor);
-
-                chartDataPoints.push({
-                    value: val,
-                    label: dateLabel
-                });
-            }
-
-            renderCanvasChart();
-        }
-
-        /**
-         * Render canvas financial chart
-         */
-        function renderCanvasChart(highlightIndex = -1) {
-            const canvas = document.getElementById('financeChart');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            const rect = canvas.getBoundingClientRect();
-            
-            // Retina DPR scaling
-            const dpr = window.devicePixelRatio || 1;
-            canvas.width = rect.width * dpr;
-            canvas.height = rect.height * dpr;
-            ctx.scale(dpr, dpr);
-
-            const w = rect.width;
-            const h = rect.height;
-
-            ctx.clearRect(0, 0, w, h);
-
-            if (!chartDataPoints || chartDataPoints.length < 2) return;
-
-            const values = chartDataPoints.map(p => p.value);
-            const minVal = Math.min(...values);
-            const maxVal = Math.max(...values);
-            const range = (maxVal - minVal) || 1;
-            const padding = 25;
-
-            function getX(i) {
-                return (i / (chartDataPoints.length - 1)) * (w - padding * 2) + padding;
-            }
-            function getY(val) {
-                return h - padding - ((val - minVal) / range) * (h - padding * 2);
-            }
-
-            // Grid lines
-            ctx.strokeStyle = '#212121';
-            ctx.lineWidth = 1;
-            ctx.setLineDash([4, 4]);
-
-            for (let i = 1; i <= 3; i++) {
-                const y = padding + (h - padding * 2) * (i / 4);
-                ctx.beginPath();
-                ctx.moveTo(padding, y);
-                ctx.lineTo(w - padding, y);
-                ctx.stroke();
-            }
-            ctx.setLineDash([]);
-
-            // Determine line & gradient color
-            const firstVal = chartDataPoints[0].value;
-            const lastVal = chartDataPoints[chartDataPoints.length - 1].value;
-            const isUp = lastVal >= firstVal;
-            const lineColor = isUp ? '#ffffff' : '#a3a3a3';
-
-            // Area under curve
-            const grad = ctx.createLinearGradient(0, padding, 0, h - padding);
-            grad.addColorStop(0, isUp ? 'rgba(255, 255, 255, 0.25)' : 'rgba(163, 163, 163, 0.2)');
-            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-
-            ctx.beginPath();
-            ctx.moveTo(getX(0), getY(chartDataPoints[0].value));
-            for (let i = 1; i < chartDataPoints.length; i++) {
-                ctx.lineTo(getX(i), getY(chartDataPoints[i].value));
-            }
-            ctx.lineTo(getX(chartDataPoints.length - 1), h - padding);
-            ctx.lineTo(getX(0), h - padding);
-            ctx.closePath();
-            ctx.fillStyle = grad;
-            ctx.fill();
-
-            // Main trend stroke
-            ctx.beginPath();
-            ctx.moveTo(getX(0), getY(chartDataPoints[0].value));
-            for (let i = 1; i < chartDataPoints.length; i++) {
-                ctx.lineTo(getX(i), getY(chartDataPoints[i].value));
-            }
-            ctx.strokeStyle = lineColor;
-            ctx.lineWidth = 2;
-            ctx.stroke();
-
-            // Highlight crosshair and active point on hover/touch
-            if (highlightIndex >= 0 && highlightIndex < chartDataPoints.length) {
-                const hX = getX(highlightIndex);
-                const hY = getY(chartDataPoints[highlightIndex].value);
-
-                ctx.beginPath();
-                ctx.moveTo(hX, padding);
-                ctx.lineTo(hX, h - padding);
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 1;
-                ctx.setLineDash([3, 3]);
-                ctx.stroke();
-                ctx.setLineDash([]);
-
-                ctx.beginPath();
-                ctx.arc(hX, hY, 5, 0, Math.PI * 2);
-                ctx.fillStyle = '#ffffff';
-                ctx.fill();
-                ctx.strokeStyle = '#000000';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-            }
-        }
-
-        /**
-         * Attach hover/touch pointer listeners for crosshair and tooltips
-         */
-        function setupChartInteractivity() {
-            const canvas = document.getElementById('financeChart');
-            const tooltip = document.getElementById('chartTooltip');
-            if (!canvas || !tooltip) return;
-
-            function handlePointer(clientX, clientY) {
-                if (!chartDataPoints || chartDataPoints.length === 0) return;
-                const rect = canvas.getBoundingClientRect();
-                const x = clientX - rect.left;
-                const width = rect.width;
-
-                const index = Math.min(
-                    chartDataPoints.length - 1,
-                    Math.max(0, Math.floor((x / width) * chartDataPoints.length))
-                );
-                const pt = chartDataPoints[index];
-                if (pt) {
-                    renderCanvasChart(index);
-                    tooltip.classList.remove('hidden');
-                    const ttVal = document.getElementById('ttValue');
-                    const ttDate = document.getElementById('ttDate');
-                    if (ttVal) ttVal.textContent = formatPrice(pt.value, activeAssetKey);
-                    if (ttDate) ttDate.textContent = pt.label;
-
-                    const ttX = Math.min(rect.width - 120, Math.max(10, x - 50));
-                    tooltip.style.left = `${ttX}px`;
-                    tooltip.style.top = `15px`;
-                }
-            }
-
-            canvas.addEventListener('mousemove', (e) => handlePointer(e.clientX, e.clientY));
-            canvas.addEventListener('mouseleave', () => {
-                tooltip.classList.add('hidden');
-                renderCanvasChart(-1);
-            });
-
-            canvas.addEventListener('touchstart', (e) => {
-                if (e.touches.length > 0) {
-                    handlePointer(e.touches[0].clientX, e.touches[0].clientY);
-                }
-            }, { passive: true });
-
-            canvas.addEventListener('touchmove', (e) => {
-                if (e.touches.length > 0) {
-                    handlePointer(e.touches[0].clientX, e.touches[0].clientY);
-                }
-            }, { passive: true });
-
-            canvas.addEventListener('touchend', () => {
-                tooltip.classList.add('hidden');
-                renderCanvasChart(-1);
-            });
-        }
-
-        /**
-         * Auto Refresh 1 Minute Countdown Engine
-         */
-        function startTimer() {
-            clearInterval(timerInterval);
-            refreshSecondsLeft = 60; // 1 minute (60 seconds)
-
-            timerInterval = setInterval(() => {
-                refreshSecondsLeft--;
-                
-                const mins = Math.floor(refreshSecondsLeft / 60).toString().padStart(2, '0');
-                const secs = (refreshSecondsLeft % 60).toString().padStart(2, '0');
-                
-                document.getElementById('timerCountdown').textContent = `${mins}:${secs}`;
-
-                if (refreshSecondsLeft <= 0) {
-                    refreshSecondsLeft = 60;
-                    fetchMarketData();
-                }
-            }, 1000);
-        }
-
-        /**
-         * Update last updated timestamp string
-         */
-        function updateLastUpdatedTime() {
-            const now = new Date();
-            const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-            document.getElementById('lastUpdatedTime').textContent = `最後自動同步: ${timeStr}`;
-        }
-
-        /**
-         * Converter input handler
-         */
-        function setupConverterListeners() {
-            const baseInput = document.getElementById('convBaseInput');
-            const targetInput = document.getElementById('convTargetInput');
-
-            if (!baseInput || !targetInput) return;
-
-            baseInput.addEventListener('input', () => {
-                const asset = ASSETS[activeAssetKey];
-                const val = parseFloat(baseInput.value) || 0;
-                targetInput.value = (val * asset.basePrice).toFixed(2);
-            });
-
-            targetInput.addEventListener('input', () => {
-                const asset = ASSETS[activeAssetKey];
-                const val = parseFloat(targetInput.value) || 0;
-                baseInput.value = (val / asset.basePrice).toFixed(2);
-            });
-        }
-
-        /**
-         * Global Theme Toggle (Dark/Light Monochrome)
-         */
-        function setupThemeToggle() {
-            const btn = document.getElementById('btnThemeToggle');
-            if (btn) {
-                btn.addEventListener('click', () => {
-                    document.documentElement.classList.toggle('dark');
-                });
-            }
-        }
-
-        // Window Initialization
-        window.onload = function() {
-            if (window.lucide) lucide.createIcons();
-            
-            setupChartInteractivity();
-            setupConverterListeners();
-            setupThemeToggle();
-
-            // Initial fetch and timer startup
-            fetchMarketData();
-            startTimer();
-
-            // Manual Refresh Click Handler
-            const refreshBtn = document.getElementById('btnManualRefresh');
-            if (refreshBtn) {
-                refreshBtn.addEventListener('click', () => {
-                    const icon = refreshBtn.querySelector('i') || refreshBtn.querySelector('svg');
-                    if (icon) icon.classList.add('animate-spin');
-                    fetchMarketData().then(() => {
-                        setTimeout(() => {
-                            if (icon) icon.classList.remove('animate-spin');
-                        }, 600);
-                    });
-                    startTimer();
-                });
-            }
-
-            // Canvas auto resize handler
-            window.addEventListener('resize', () => {
-                renderCanvasChart();
-            });
+    function getBadgeClasses(level) {
+      if (level === 'congested') {
+        return {
+          pill: 'bg-red-600 text-white border-red-700',
+          border: 'border-red-500 bg-red-50/60',
+          icon: '🔴'
         };
-    </script>
+      }
+      if (level === 'busy') {
+        return {
+          pill: 'bg-amber-400 text-slate-950 border-amber-500',
+          border: 'border-amber-400 bg-amber-50/50',
+          icon: '🟡'
+        };
+      }
+      return {
+        pill: 'bg-emerald-600 text-white border-emerald-700',
+        border: 'border-slate-300 bg-white',
+        icon: '🟢'
+      };
+    }
+
+    function renderDashboard() {
+      const route = ROUTES_CONFIG[state.routeId];
+      const dirConfig = route.directions[state.direction];
+
+      // 1. 更新頂部按鈕選中樣式
+      const btn269C = document.getElementById('btnRoute269C');
+      const btn969 = document.getElementById('btnRoute969');
+      const activeRouteBtnClass = 'bg-white text-slate-950 border-white shadow-sm';
+      const inactiveRouteBtnClass = 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-800';
+
+      btn269C.className = `tap-btn px-3 py-2 rounded-xl font-bold text-left flex flex-col justify-center border-2 transition-all ${state.routeId === '269C' ? activeRouteBtnClass : inactiveRouteBtnClass}`;
+      btn969.className = `tap-btn px-3 py-2 rounded-xl font-bold text-left flex flex-col justify-center border-2 transition-all ${state.routeId === '969' ? activeRouteBtnClass : inactiveRouteBtnClass}`;
+
+      // 更新去程/回程按鈕文字與樣式
+      document.getElementById('labelOutbound').textContent = route.directions.outbound.btnLabel;
+      document.getElementById('labelInbound').textContent = route.directions.inbound.btnLabel;
+
+      const btnOut = document.getElementById('btnDirOutbound');
+      const btnIn = document.getElementById('btnDirInbound');
+      const activeDirBtnClass = 'bg-amber-400 text-slate-950 border-amber-300 font-black shadow-sm';
+      const inactiveDirBtnClass = 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-800';
+
+      btnOut.className = `tap-btn !min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-2 transition-all ${state.direction === 'outbound' ? activeDirBtnClass : inactiveDirBtnClass}`;
+      btnIn.className = `tap-btn !min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-2 transition-all ${state.direction === 'inbound' ? activeDirBtnClass : inactiveDirBtnClass}`;
+
+      // 2. 更新總覽橫幅
+      document.getElementById('badgeRouteNumber').textContent = route.shortName;
+      document.getElementById('badgeDirectionTag').textContent = dirConfig.tag;
+      document.getElementById('activeRouteHeadline').textContent = dirConfig.headline;
+      document.getElementById('activeRouteSubnote').textContent = dirConfig.subnote;
+      document.getElementById('lastUpdatedTime').textContent = state.lastUpdated || '載入中...';
+      document.getElementById('fetchTierBadge').textContent = `來源：${state.fetchMethod}`;
+
+      // 3. 篩選並渲染特別交通消息
+      const relevantNews = getRelevantIncidents(dirConfig);
+      const allNews = state.liveData.specialNews;
+
+      document.getElementById('relevantNewsCount').textContent = relevantNews.length;
+      document.getElementById('allNewsCount').textContent = allNews.length;
+
+      const tabRel = document.getElementById('tabRelevantNews');
+      const tabAll = document.getElementById('tabAllNews');
+      if (state.newsFilter === 'relevant') {
+        tabRel.className = 'px-2.5 py-1 rounded-md font-bold bg-white text-slate-900 transition-colors';
+        tabAll.className = 'px-2.5 py-1 rounded-md font-bold text-slate-300 hover:text-white transition-colors';
+      } else {
+        tabAll.className = 'px-2.5 py-1 rounded-md font-bold bg-white text-slate-900 transition-colors';
+        tabRel.className = 'px-2.5 py-1 rounded-md font-bold text-slate-300 hover:text-white transition-colors';
+      }
+
+      const newsToShow = state.newsFilter === 'relevant' ? relevantNews : allNews;
+      const newsContainer = document.getElementById('specialNewsContainer');
+
+      if (newsToShow.length === 0) {
+        newsContainer.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 flex items-center gap-2.5 text-emerald-950">
+            <span class="text-xl shrink-0">✅</span>
+            <div>
+              <p class="font-bold text-sm">
+                ${state.newsFilter === 'relevant' ? '目前沿線無特別交通意外或封路報告' : '目前全港無特別交通消息'}
+              </p>
+              <p class="text-xs text-emerald-800 mt-0.5">
+                系統持續監察${route.shortName}（${dirConfig.btnLabel}）沿途幹道及隧道。
+              </p>
+            </div>
+          </div>
+        `;
+      } else {
+        newsContainer.innerHTML = newsToShow.map((item) => {
+          const isSevere = item.severity === 'severe';
+          const isCleared = item.severity === 'cleared';
+          const cardStyle = isCleared
+            ? 'bg-slate-50 border-slate-300 text-slate-700'
+            : (isSevere ? 'bg-red-50 border-red-500 text-red-950' : 'bg-amber-50 border-amber-400 text-amber-950');
+          const tagStyle = isCleared
+            ? 'bg-slate-600 text-white'
+            : (isSevere ? 'bg-red-600 text-white' : 'bg-amber-500 text-slate-950');
+          const tagLabel = isCleared ? '已清理／重開' : (isSevere ? '突發意外／擠塞' : '特別交通安排');
+
+          return `
+            <article class="p-3 rounded-xl border-2 ${cardStyle} space-y-1.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded text-[11px] font-black ${tagStyle}">${tagLabel}</span>
+                <span class="text-[11px] font-semibold opacity-75">${escapeHtml(item.dateStr)}</span>
+              </div>
+              <h4 class="font-black text-sm leading-snug">${escapeHtml(item.heading)}</h4>
+              <p class="text-xs leading-relaxed whitespace-pre-line">${escapeHtml(item.detail)}</p>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // 4. 渲染途經隧道狀況
+      let worstLevel = 'smooth'; // 用於更新頂部總覽徽章
+      const tunnelsContainer = document.getElementById('tunnelsContainer');
+
+      tunnelsContainer.innerHTML = dirConfig.tunnels.map((tunnel) => {
+        const evalResult = evaluateSegmentStatus(tunnel.speedKeywords, tunnel.defaultMins, tunnel.jtiKey);
+        if (evalResult.level === 'congested') worstLevel = 'congested';
+        else if (evalResult.level === 'busy' && worstLevel !== 'congested') worstLevel = 'busy';
+
+        const styles = getBadgeClasses(evalResult.level);
+        const incidentWarningHtml = evalResult.matchedIncidents.length > 0
+          ? `<div class="mt-2 p-2 rounded-lg bg-red-100 border border-red-300 text-red-900 text-xs font-bold">
+              ⚠️ 關聯消息：${escapeHtml(evalResult.matchedIncidents[0].heading)}
+             </div>`
+          : '';
+
+        return `
+          <div class="p-3.5 rounded-xl border-2 ${styles.border} transition-all">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">${escapeHtml(tunnel.role)}</span>
+                <h4 class="font-black text-base text-slate-900 leading-snug mt-0.5">${escapeHtml(tunnel.name)}</h4>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-black border shrink-0 ${styles.pill}">
+                ${evalResult.statusLabel}
+              </span>
+            </div>
+
+            <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+              ${evalResult.estMins ? `
+                <span class="px-2.5 py-1 rounded-md bg-slate-900 text-white font-bold">
+                  ⏱️ 預計行車：約 ${evalResult.estMins} 分鐘
+                </span>
+              ` : ''}
+              <span class="px-2.5 py-1 rounded-md bg-slate-200/80 text-slate-800 font-semibold">
+                🚗 車速：${evalResult.speedEstimate}
+              </span>
+              <button type="button"
+                onclick="openCctvModal('${escapeAttr(tunnel.cctvCode)}', '${escapeAttr(tunnel.cctvName)}')"
+                class="px-2.5 py-1 rounded-md bg-white border border-slate-400 hover:bg-slate-100 text-slate-900 font-bold flex items-center gap-1">
+                📷 睇快拍
+              </button>
+            </div>
+
+            <p class="mt-2 text-xs text-slate-600 leading-relaxed">${escapeHtml(tunnel.note)}</p>
+            ${incidentWarningHtml}
+          </div>
+        `;
+      }).join('');
+
+      // 5. 渲染沿線主要幹道狀況
+      const roadsContainer = document.getElementById('roadsContainer');
+      roadsContainer.innerHTML = dirConfig.roads.map((road, index) => {
+        const evalResult = evaluateSegmentStatus(road.keywords, null, null);
+        if (evalResult.level === 'congested') worstLevel = 'congested';
+        else if (evalResult.level === 'busy' && worstLevel !== 'congested') worstLevel = 'busy';
+
+        const styles = getBadgeClasses(evalResult.level);
+        const hasAlert = evalResult.matchedIncidents.length > 0;
+
+        return `
+          <div class="p-3 rounded-xl border ${styles.border} flex items-center justify-between gap-2.5">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
+                ${index + 1}
+              </span>
+              <div class="min-w-0">
+                <h4 class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(road.name)}</h4>
+                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(road.directionText)} · ${evalResult.speedEstimate}</p>
+                ${hasAlert ? `
+                  <p class="text-xs font-bold text-red-700 mt-1">
+                    🚨 ${escapeHtml(evalResult.matchedIncidents[0].heading)}
+                  </p>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="flex flex-col items-end gap-1.5 shrink-0">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black border ${styles.pill}">
+                ${evalResult.statusLabel}
+              </span>
+              <button type="button"
+                onclick="openCctvModal('${escapeAttr(road.cctvCode)}', '${escapeAttr(road.cctvName)}')"
+                class="text-[11px] font-bold text-slate-700 underline hover:text-slate-950">
+                📷 快拍
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 6. 更新頂部總覽路況總結徽章
+      const overallBadge = document.getElementById('overallStatusBadge');
+      const activeSevereCount = relevantNews.filter((n) => n.severity === 'severe').length;
+
+      if (worstLevel === 'congested' || activeSevereCount > 0) {
+        overallBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-black bg-red-600 text-white border border-red-700';
+        overallBadge.textContent = activeSevereCount > 0 ? `沿線有 ${activeSevereCount} 宗意外/擠塞` : '部分路段擠塞';
+      } else if (worstLevel === 'busy') {
+        overallBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-400 text-slate-950 border border-amber-500';
+        overallBadge.textContent = '部分路段車多';
+      } else {
+        overallBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-400';
+        overallBadge.textContent = '沿線大致暢順';
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 6. 交通快拍預覽彈窗控制 (CCTV Snapshot Modal)
+     * ============================================================================
+     */
+    let currentCctvUrl = '';
+
+    function openCctvModal(cctvCode, title) {
+      const modal = document.getElementById('cctvModal');
+      const img = document.getElementById('cctvImage');
+      const fallback = document.getElementById('cctvFallbackMsg');
+      const link = document.getElementById('openCctvExternalLink');
+
+      document.getElementById('cctvModalTitle').textContent = title || '實時交通快拍';
+      currentCctvUrl = `https://tdcctv.data.one.gov.hk/${cctvCode}.JPG`;
+
+      fallback.classList.add('hidden');
+      img.classList.remove('hidden');
+      img.src = `${currentCctvUrl}?t=${Date.now()}`;
+      link.href = currentCctvUrl;
+
+      img.onerror = () => {
+        img.classList.add('hidden');
+        fallback.classList.remove('hidden');
+      };
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeCctvModal() {
+      document.getElementById('cctvModal').classList.add('hidden');
+    }
+
+    /**
+     * ============================================================================
+     * 7. 安全跳脫工具函式 (XSS Protection)
+     * ============================================================================
+     */
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    /**
+     * ============================================================================
+     * 8. 事件綁定與自動倒數更新循環
+     * ============================================================================
+     */
+    function initEventListeners() {
+      // 路線切換按鈕
+      document.getElementById('btnRoute269C').addEventListener('click', () => {
+        state.routeId = '269C';
+        savePreferences();
+        renderDashboard();
+      });
+
+      document.getElementById('btnRoute969').addEventListener('click', () => {
+        state.routeId = '969';
+        savePreferences();
+        renderDashboard();
+      });
+
+      // 方向切換按鈕（去程 / 回程）
+      document.getElementById('btnDirOutbound').addEventListener('click', () => {
+        state.direction = 'outbound';
+        savePreferences();
+        renderDashboard();
+      });
+
+      document.getElementById('btnDirInbound').addEventListener('click', () => {
+        state.direction = 'inbound';
+        savePreferences();
+        renderDashboard();
+      });
+
+      // 一鍵對調方向按鈕
+      document.getElementById('quickSwapDirBtn').addEventListener('click', () => {
+        state.direction = state.direction === 'outbound' ? 'inbound' : 'outbound';
+        savePreferences();
+        renderDashboard();
+      });
+
+      // 消息篩選 Tab
+      document.getElementById('tabRelevantNews').addEventListener('click', () => {
+        state.newsFilter = 'relevant';
+        renderDashboard();
+      });
+
+      document.getElementById('tabAllNews').addEventListener('click', () => {
+        state.newsFilter = 'all';
+        renderDashboard();
+      });
+
+      // 立即更新按鈕
+      document.getElementById('refreshBtn').addEventListener('click', () => {
+        refreshTrafficData();
+      });
+
+      // 快拍彈窗控制
+      document.getElementById('closeCctvModalBtn').addEventListener('click', closeCctvModal);
+      document.getElementById('cctvModal').addEventListener('click', (e) => {
+        if (e.target.id === 'cctvModal') closeCctvModal();
+      });
+      document.getElementById('reloadCctvBtn').addEventListener('click', () => {
+        if (!currentCctvUrl) return;
+        const img = document.getElementById('cctvImage');
+        const fallback = document.getElementById('cctvFallbackMsg');
+        fallback.classList.add('hidden');
+        img.classList.remove('hidden');
+        img.src = `${currentCctvUrl}?t=${Date.now()}`;
+      });
+    }
+
+    // 啟動應用程式
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreferences();
+      initEventListeners();
+      renderDashboard();
+      refreshTrafficData();
+
+      // 每秒倒數，滿 60 秒自動背景更新
+      setInterval(() => {
+        if (state.isFetching) return;
+        state.countdown -= 1;
+        if (state.countdown <= 0) {
+          refreshTrafficData();
+        } else {
+          document.getElementById('countdownText').textContent = `${state.countdown}s`;
+        }
+      }, 1000);
+    });
+  </script>
 </body>
 </html>
