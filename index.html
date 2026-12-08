@@ -275,7 +275,7 @@
           <img id="cctvImage" src="" alt="運輸署實時交通快拍" class="w-full h-full object-contain" />
           <div id="cctvFallbackMsg" class="hidden p-4 text-center text-white text-xs space-y-2">
             <p class="font-bold text-amber-400">暫時無法直接載入快拍縮圖</p>
-            <p class="text-slate-300">部分流動網絡或本機檔案限制外部圖片載入，請點擊下方按鈕於瀏覽器直接開啟官方快拍。</p>
+            <p class="text-slate-300">該鏡頭可能正進行例行維護或受流動網絡限制，請點擊下方按鈕開啟運輸署「香港出行易」實時快拍地圖。</p>
           </div>
         </div>
         <div class="mt-3 flex items-center justify-between gap-2">
@@ -283,9 +283,9 @@
             class="tap-btn !min-h-[42px] flex-1 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-xs">
             🔄 重新載入圖片
           </button>
-          <a id="openCctvExternalLink" href="#" target="_blank" rel="noopener noreferrer"
+          <a id="openCctvExternalLink" href="https://www.hkemobility.gov.hk/tc/traffic-information/live/cctv" target="_blank" rel="noopener noreferrer"
             class="tap-btn !min-h-[42px] flex-1 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center">
-            🌐 瀏覽器開啟原圖
+            🌐 開啟官方快拍網
           </a>
         </div>
       </div>
@@ -326,8 +326,8 @@
                 jtiKey: 'TLT_KOWLOON',
                 speedKeywords: ['大欖隧道', '青朗公路', '汀九'],
                 defaultMins: 4,
-                cctvCode: 'TL101F',
-                cctvName: '大欖隧道收費廣場（往九龍）',
+                cctvKeywords: ['大欖隧道', '青朗公路', '汀九'],
+                cctvName: '大欖隧道／青朗公路',
                 note: '連接元朗公路與汀九橋，留意八鄉出口及汀九橋匯合位車流'
               },
               {
@@ -337,8 +337,8 @@
                 jtiKey: 'LCR_EAST',
                 speedKeywords: ['龍翔道', '獅子山隧道', '畢架山', '呈祥道'],
                 defaultMins: 9,
-                cctvCode: 'K107F',
-                cctvName: '龍翔道近獅子山隧道入口',
+                cctvKeywords: ['獅子山隧道', '龍翔道近天馬苑', '龍翔道近竹園', '龍翔道'],
+                cctvName: '龍翔道／獅子山隧道',
                 note: '269C 經呈祥道轉入龍翔道往觀塘，獅隧出口交匯處最易出現車多擠塞'
               }
             ],
@@ -347,36 +347,36 @@
                 name: '元朗公路（天水圍至博愛交匯處）',
                 directionText: '往大欖隧道方向',
                 keywords: ['元朗公路', '天水圍', '博愛', '錦田'],
-                cctvCode: 'YL102F',
-                cctvName: '元朗公路近博愛交匯處'
+                cctvKeywords: ['元朗公路', '博愛交匯處', '朗天路', '天水圍'],
+                cctvName: '元朗公路／天水圍段'
               },
               {
                 name: '青朗公路及汀九段',
                 directionText: '往荃灣／九龍方向',
                 keywords: ['青朗公路', '汀九', '屯門公路'],
-                cctvCode: 'TW103F',
-                cctvName: '屯門公路近汀九'
+                cctvKeywords: ['汀九橋', '汀九', '青朗公路', '屯門公路'],
+                cctvName: '汀九橋／青朗公路'
               },
               {
                 name: '呈祥道（葵涌至畢架山段）',
                 directionText: '往觀塘方向',
                 keywords: ['呈祥道', '蝴蝶谷', '明愛'],
-                cctvCode: 'K102F',
-                cctvName: '呈祥道近明愛醫院'
+                cctvKeywords: ['呈祥道', '蝴蝶谷', '明愛醫院'],
+                cctvName: '呈祥道沿線'
               },
               {
                 name: '龍翔道（黃大仙至彩虹段）',
                 directionText: '往觀塘方向',
                 keywords: ['龍翔道', '黃大仙', '鑽石山', '彩虹', '大老山隧道'],
-                cctvCode: 'K109F',
-                cctvName: '龍翔道近黃大仙中心'
+                cctvKeywords: ['龍翔道近黃大仙', '龍翔道近鑽石山', '龍翔道近彩虹', '龍翔道'],
+                cctvName: '龍翔道（黃大仙／彩虹段）'
               },
               {
                 name: '觀塘道（九龍灣至觀塘碼頭）',
                 directionText: '往觀塘碼頭方向',
                 keywords: ['觀塘道', '九龍灣', '牛頭角', '觀塘', '開源道'],
-                cctvCode: 'K204F',
-                cctvName: '觀塘道近九龍灣站'
+                cctvKeywords: ['觀塘道', '九龍灣', '牛頭角', '偉業街'],
+                cctvName: '觀塘道沿線'
               }
             ]
           },
@@ -398,8 +398,8 @@
                 jtiKey: 'LCR_WEST',
                 speedKeywords: ['龍翔道', '獅子山隧道', '畢架山', '呈祥道'],
                 defaultMins: 10,
-                cctvCode: 'K107F',
-                cctvName: '龍翔道近獅子山隧道',
+                cctvKeywords: ['獅子山隧道', '龍翔道近天馬苑', '龍翔道'],
+                cctvName: '龍翔道／獅子山隧道',
                 note: '黃昏繁忙時間龍翔道往獅隧及呈祥道方向車流極為頻密'
               },
               {
@@ -409,8 +409,8 @@
                 jtiKey: 'TLT_YUENLONG',
                 speedKeywords: ['大欖隧道', '青朗公路', '汀九'],
                 defaultMins: 4,
-                cctvCode: 'TL101F',
-                cctvName: '大欖隧道收費廣場',
+                cctvKeywords: ['大欖隧道', '青朗公路', '博愛交匯處'],
+                cctvName: '大欖隧道／元朗公路',
                 note: '出隧道後接駁元朗公路往天水圍，留意博愛交匯處車龍'
               }
             ],
@@ -419,36 +419,36 @@
                 name: '觀塘道（觀塘至彩虹段）',
                 directionText: '往龍翔道／葵涌方向',
                 keywords: ['觀塘道', '觀塘', '牛頭角', '九龍灣', '坪石'],
-                cctvCode: 'K204F',
-                cctvName: '觀塘道近九龍灣'
+                cctvKeywords: ['觀塘道', '九龍灣', '彩虹交匯處'],
+                cctvName: '觀塘道沿線'
               },
               {
                 name: '龍翔道（彩虹至畢架山段）',
                 directionText: '往葵涌方向',
                 keywords: ['龍翔道', '彩虹', '鑽石山', '黃大仙', '天馬苑'],
-                cctvCode: 'K109F',
-                cctvName: '龍翔道近黃大仙'
+                cctvKeywords: ['龍翔道近黃大仙', '龍翔道近彩虹', '龍翔道'],
+                cctvName: '龍翔道沿線'
               },
               {
                 name: '呈祥道（畢架山至葵涌段）',
                 directionText: '往荃灣／屯門方向',
                 keywords: ['呈祥道', '蝴蝶谷', '葵涌道'],
-                cctvCode: 'K102F',
-                cctvName: '呈祥道近明愛醫院'
+                cctvKeywords: ['呈祥道', '蝴蝶谷'],
+                cctvName: '呈祥道沿線'
               },
               {
                 name: '青朗公路（汀九橋至大欖隧道）',
                 directionText: '往元朗方向',
                 keywords: ['青朗公路', '汀九', '大欖'],
-                cctvCode: 'TW103F',
-                cctvName: '汀九橋北行入口'
+                cctvKeywords: ['汀九橋', '青朗公路', '大欖隧道'],
+                cctvName: '汀九橋／青朗公路'
               },
               {
                 name: '元朗公路（博愛至天水圍段）',
                 directionText: '往天水圍方向',
                 keywords: ['元朗公路', '博愛', '凹頭', '天水圍', '朗天路'],
-                cctvCode: 'YL102F',
-                cctvName: '元朗公路近博愛交匯處'
+                cctvKeywords: ['元朗公路', '博愛交匯處', '朗天路'],
+                cctvName: '元朗公路／博愛段'
               }
             ]
           }
@@ -479,8 +479,8 @@
                 jtiKey: 'TLT_KOWLOON',
                 speedKeywords: ['大欖隧道', '青朗公路', '汀九橋'],
                 defaultMins: 4,
-                cctvCode: 'TL101F',
-                cctvName: '大欖隧道收費廣場',
+                cctvKeywords: ['大欖隧道', '青朗公路', '汀九橋'],
+                cctvName: '大欖隧道／青朗公路',
                 note: '連接元朗公路與汀九橋，南行往青衣及九龍方向'
               },
               {
@@ -490,8 +490,8 @@
                 jtiKey: 'WHT_HK',
                 speedKeywords: ['西區海底隧道', '西隧', '西九龍公路', '佐敦'],
                 defaultMins: 6,
-                cctvCode: 'K905F',
-                cctvName: '西區海底隧道九龍入口',
+                cctvKeywords: ['西區海底隧道', '西九龍公路', '雅翔道', '佐敦道'],
+                cctvName: '西區海底隧道／西九龍公路',
                 note: '過海後經林士街天橋、干諾道中及告士打道直達銅鑼灣'
               }
             ],
@@ -500,36 +500,36 @@
                 name: '元朗公路（天水圍至大欖段）',
                 directionText: '往九龍方向',
                 keywords: ['元朗公路', '天水圍', '博愛'],
-                cctvCode: 'YL102F',
-                cctvName: '元朗公路近博愛'
+                cctvKeywords: ['元朗公路', '博愛交匯處', '朗天路'],
+                cctvName: '元朗公路／博愛段'
               },
               {
                 name: '汀九橋及青葵公路',
                 directionText: '往九龍方向',
                 keywords: ['汀九橋', '長青', '青葵公路', '瑪嘉烈'],
-                cctvCode: 'TW108F',
-                cctvName: '青葵公路近荔景'
+                cctvKeywords: ['青葵公路', '長青隧道', '汀九橋', '葵涌道'],
+                cctvName: '汀九橋／青葵公路'
               },
               {
                 name: '西九龍公路（奧運至西隧收費廣場）',
                 directionText: '往香港島方向',
                 keywords: ['西九龍公路', '南昌', '奧運', '九龍站'],
-                cctvCode: 'K903F',
-                cctvName: '西九龍公路近九龍站'
+                cctvKeywords: ['西九龍公路', '奧海城', '南昌', '佐敦道'],
+                cctvName: '西九龍公路沿線'
               },
               {
                 name: '干諾道中及夏慤道（中環至金鐘）',
                 directionText: '往銅鑼灣方向',
                 keywords: ['干諾道中', '林士街天橋', '畢打街', '夏慤道', '金鐘'],
-                cctvCode: 'H105F',
-                cctvName: '夏慤道近演藝學院'
+                cctvKeywords: ['干諾道中', '夏慤道', '林士街', '金鐘'],
+                cctvName: '干諾道中／夏慤道'
               },
               {
                 name: '告士打道（灣仔至銅鑼灣）',
                 directionText: '往銅鑼灣方向',
                 keywords: ['告士打道', '灣仔', '紅隧', '銅鑼灣', '維園'],
-                cctvCode: 'H203F',
-                cctvName: '告士打道近波斯富街'
+                cctvKeywords: ['告士打道', '維園道', '灣仔交匯處', '銅鑼灣'],
+                cctvName: '告士打道（灣仔／銅鑼灣段）'
               }
             ]
           },
@@ -551,8 +551,8 @@
                 jtiKey: 'WHT_KLN',
                 speedKeywords: ['西區海底隧道', '西隧', '干諾道西', '上環'],
                 defaultMins: 6,
-                cctvCode: 'H902F',
-                cctvName: '西區海底隧道港島入口',
+                cctvKeywords: ['西區海底隧道', '干諾道西', '干諾道中', '上環'],
+                cctvName: '西區海底隧道／干諾道西',
                 note: '留意中環及上環干諾道中切線入西隧車龍'
               },
               {
@@ -562,8 +562,8 @@
                 jtiKey: 'TLT_YUENLONG',
                 speedKeywords: ['大欖隧道', '青朗公路', '汀九橋'],
                 defaultMins: 4,
-                cctvCode: 'TL101F',
-                cctvName: '大欖隧道收費廣場',
+                cctvKeywords: ['大欖隧道', '青朗公路', '博愛交匯處'],
+                cctvName: '大欖隧道／元朗公路',
                 note: '北行出隧道後經元朗公路直達天水圍'
               }
             ],
@@ -572,36 +572,36 @@
                 name: '銅鑼灣及灣仔（軒尼詩道／告士打道）',
                 directionText: '往中環／西隧方向',
                 keywords: ['銅鑼灣', '軒尼詩道', '告士打道', '灣仔', '分域街'],
-                cctvCode: 'H203F',
-                cctvName: '告士打道灣仔段'
+                cctvKeywords: ['告士打道', '軒尼詩道', '銅鑼灣', '灣仔'],
+                cctvName: '銅鑼灣／告士打道'
               },
               {
                 name: '夏慤道及干諾道中（金鐘至上環）',
                 directionText: '往西區海底隧道方向',
                 keywords: ['夏慤道', '干諾道中', '中環', '上環', '干諾道西'],
-                cctvCode: 'H105F',
-                cctvName: '干諾道中近大會堂'
+                cctvKeywords: ['干諾道中', '夏慤道', '干諾道西'],
+                cctvName: '夏慤道／干諾道中'
               },
               {
                 name: '西九龍公路及青葵公路',
                 directionText: '往青衣／屯門方向',
                 keywords: ['西九龍公路', '青葵公路', '荔景', '長青'],
-                cctvCode: 'K903F',
-                cctvName: '西九龍公路北行'
+                cctvKeywords: ['西九龍公路', '青葵公路', '長青隧道'],
+                cctvName: '西九龍公路／青葵公路'
               },
               {
                 name: '汀九橋及青朗公路',
                 directionText: '往大欖隧道方向',
                 keywords: ['汀九橋', '青朗公路', '大欖'],
-                cctvCode: 'TW103F',
-                cctvName: '汀九橋北行'
+                cctvKeywords: ['汀九橋', '青朗公路'],
+                cctvName: '汀九橋／青朗公路'
               },
               {
                 name: '元朗公路（博愛至天水圍段）',
                 directionText: '往天水圍方向',
                 keywords: ['元朗公路', '博愛', '天水圍', '朗天路'],
-                cctvCode: 'YL102F',
-                cctvName: '元朗公路近博愛'
+                cctvKeywords: ['元朗公路', '博愛交匯處', '朗天路'],
+                cctvName: '元朗公路／博愛段'
               }
             ]
           }
@@ -630,6 +630,7 @@
         specialNews: [],       // 特別交通消息陣列
         journeyTimes: {},      // 行車時間指標 { WHT_HK: 6, ... }
         speedSegments: [],     // 行車速度屏數據陣列
+        cctvCameras: [],       // 官方實時交通快拍鏡頭清單 [{ key, description, url }]
         apiConnected: false
       }
     };
@@ -667,7 +668,9 @@
       specialNewsTC: 'https://resource.data.one.gov.hk/td/tc/specialtrafficnews.xml',
       specialNewsEN: 'https://resource.data.one.gov.hk/td/en/specialtrafficnews.xml',
       journeyTime: 'https://resource.data.one.gov.hk/td/jss/Journeytimev2.xml',
-      speedMap: 'https://resource.data.one.gov.hk/td/speedmap.xml'
+      speedMap: 'https://resource.data.one.gov.hk/td/speedmap.xml',
+      cctvListTC: 'https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_Tc.xml',
+      cctvListEN: 'https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml'
     };
 
     /**
@@ -789,6 +792,22 @@
     }
 
     /**
+     * 解析運輸署交通快拍鏡頭位置 XML (Traffic_Camera_Locations_Tc.xml)
+     */
+    function parseCctvLocationsXML(xmlString) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlString, 'text/xml');
+      const images = Array.from(doc.querySelectorAll('image'));
+      return images.map((img) => ({
+        key: img.querySelector('key')?.textContent.trim() || '',
+        region: img.querySelector('region')?.textContent.trim() || '',
+        district: img.querySelector('district')?.textContent.trim() || '',
+        description: img.querySelector('description')?.textContent.trim() || '',
+        url: img.querySelector('url')?.textContent.trim() || ''
+      })).filter((cam) => cam.url);
+    }
+
+    /**
      * 執行所有數據更新
      */
     async function refreshTrafficData() {
@@ -834,6 +853,21 @@
         anySuccess = true;
       } catch (e) {
         console.warn('行車速度屏暫時無法連線:', e);
+      }
+
+      // 4. 擷取最新官方快拍攝影機清單（僅首次或清單為空時抓一次，避免浪費流量）
+      if (state.liveData.cctvCameras.length === 0) {
+        try {
+          const cctvRes = await fetchTextWithFallback(TD_ENDPOINTS.cctvListTC);
+          state.liveData.cctvCameras = parseCctvLocationsXML(cctvRes.text);
+        } catch (e) {
+          try {
+            const cctvResEn = await fetchTextWithFallback(TD_ENDPOINTS.cctvListEN);
+            state.liveData.cctvCameras = parseCctvLocationsXML(cctvResEn.text);
+          } catch (e2) {
+            console.warn('快拍清單暫時無法連線:', e2);
+          }
+        }
       }
 
       state.isFetching = false;
@@ -1109,7 +1143,7 @@
                 🚗 車速：${evalResult.speedEstimate}
               </span>
               <button type="button"
-                onclick="openCctvModal('${escapeAttr(tunnel.cctvCode)}', '${escapeAttr(tunnel.cctvName)}')"
+                onclick="openCctvModal('${escapeAttr(JSON.stringify(tunnel.cctvKeywords || []))}', '${escapeAttr(tunnel.cctvName)}')"
                 class="px-2.5 py-1 rounded-md bg-white border border-slate-400 hover:bg-slate-100 text-slate-900 font-bold flex items-center gap-1">
                 📷 睇快拍
               </button>
@@ -1153,7 +1187,7 @@
                 ${evalResult.statusLabel}
               </span>
               <button type="button"
-                onclick="openCctvModal('${escapeAttr(road.cctvCode)}', '${escapeAttr(road.cctvName)}')"
+                onclick="openCctvModal('${escapeAttr(JSON.stringify(road.cctvKeywords || []))}', '${escapeAttr(road.cctvName)}')"
                 class="text-[11px] font-bold text-slate-700 underline hover:text-slate-950">
                 📷 快拍
               </button>
@@ -1180,29 +1214,70 @@
 
     /**
      * ============================================================================
-     * 6. 交通快拍預覽彈窗控制 (CCTV Snapshot Modal)
+     * 6. 交通快拍預覽彈窗控制 (CCTV Snapshot Modal - 動態配對最新有效鏡頭 URL)
      * ============================================================================
      */
     let currentCctvUrl = '';
+    const OFFICIAL_CCTV_PORTAL = 'https://www.hkemobility.gov.hk/tc/traffic-information/live/cctv';
 
-    function openCctvModal(cctvCode, title) {
+    function findMatchingCamera(keywords) {
+      const cameras = state.liveData.cctvCameras || [];
+      if (!cameras.length || !Array.isArray(keywords)) return null;
+
+      // 依關鍵字優先順序尋找最符合的鏡頭
+      for (const kw of keywords) {
+        const found = cameras.find((cam) =>
+          cam.description.includes(kw) || cam.district.includes(kw)
+        );
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function openCctvModal(keywordsJson, fallbackTitle) {
       const modal = document.getElementById('cctvModal');
       const img = document.getElementById('cctvImage');
       const fallback = document.getElementById('cctvFallbackMsg');
       const link = document.getElementById('openCctvExternalLink');
+      const titleEl = document.getElementById('cctvModalTitle');
+      const subEl = document.getElementById('cctvModalSub');
 
-      document.getElementById('cctvModalTitle').textContent = title || '實時交通快拍';
-      currentCctvUrl = `https://tdcctv.data.one.gov.hk/${cctvCode}.JPG`;
+      let keywords = [];
+      try {
+        keywords = JSON.parse(keywordsJson);
+      } catch (e) {
+        keywords = [fallbackTitle];
+      }
 
-      fallback.classList.add('hidden');
-      img.classList.remove('hidden');
-      img.src = `${currentCctvUrl}?t=${Date.now()}`;
-      link.href = currentCctvUrl;
+      const matchedCam = findMatchingCamera(keywords);
 
-      img.onerror = () => {
+      if (matchedCam && matchedCam.url) {
+        titleEl.textContent = matchedCam.description || fallbackTitle || '實時交通快拍';
+        subEl.textContent = `鏡頭編號：${matchedCam.key}（運輸署約每 2 分鐘更新）`;
+        currentCctvUrl = matchedCam.url;
+
+        fallback.classList.add('hidden');
+        img.classList.remove('hidden');
+        img.src = `${currentCctvUrl}?t=${Date.now()}`;
+        link.href = currentCctvUrl;
+        link.textContent = '🌐 開啟原圖';
+
+        img.onerror = () => {
+          img.classList.add('hidden');
+          fallback.classList.remove('hidden');
+          link.href = OFFICIAL_CCTV_PORTAL;
+          link.textContent = '🌐 開啟官方快拍網';
+        };
+      } else {
+        // 若尚未載入清單或該路段暫無對應鏡頭，直接顯示引導開啟官方快拍地圖
+        titleEl.textContent = fallbackTitle || '實時交通快拍';
+        subEl.textContent = '運輸署實時交通快拍系統';
+        currentCctvUrl = '';
         img.classList.add('hidden');
         fallback.classList.remove('hidden');
-      };
+        link.href = OFFICIAL_CCTV_PORTAL;
+        link.textContent = '🌐 開啟官方快拍網';
+      }
 
       modal.classList.remove('hidden');
     }
